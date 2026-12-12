@@ -10,7 +10,9 @@
  *  - {dimension}-editor-civilisations?commerciale=ID  : marchés et quartiers marchands d'une ville
  *
  * Les autres civilisations / villes sont affichées en lecture seule pour le
- * contexte. Les modifications restent locales jusqu'au clic sur "Save".
+ * contexte. Marqueurs de la civilisation, frontières de ses villes et de ses
+ * quartiers : sans couleur choisie, ils sont enregistrés sans couleur et prennent
+ * celle de la civilisation (CivilisationColor), même si elle change ensuite. Les modifications restent locales jusqu'au clic sur "Save".
  * Coordonnées stockées au format Leaflet ([-z, x]), comme les données existantes.
  */
 
@@ -23,12 +25,12 @@ const CARTOGRAPHIE_EDITOR_MODES = {
   ville: {
     label: "Frontières",
     shapes: ["Polygon", "Rectangle"],
-    defaultColor: "#2e4fb0",
+    defaultColor: VilleDefaultColor,
   },
   quartier: {
     label: "Frontières du quartier",
     shapes: ["Polygon", "Rectangle"],
-    defaultColor: "#e3a82b",
+    defaultColor: QuartierDefaultColor,
   },
   guerre: {
     label: "Zones de conflit",
@@ -56,6 +58,15 @@ const CARTOGRAPHIE_EDITOR_MODES = {
 
 let cartographieEditor = null;
 
+// Palette des couleurs proposées dans la popup : émaux de la charte et teintures de bannière (celles des religions),
+// comme le sélecteur de couleur du site (ShardUI-2, utils/couleurFiche.js PALETTE_COULEURS)
+const CARTOGRAPHIE_PALETTE = [
+  ["Gueules", "#b3263a"], ["Azur", "#2e4fb0"], ["Sinople", "#1f7a55"], ["Or", "#e3a82b"], ["Sable", "#17131f"],
+  ["Argent", "#e6e4ec"], ["Bois", "#7a5230"],
+  ["Bleu", "#3c44aa"], ["Rouge", "#b02e26"], ["Vert", "#5e7c16"], ["Orange", "#f9801d"], ["Violet", "#8932b8"],
+  ["Cyan", "#169c9c"], ["Magenta", "#c74ebd"], ["Vert clair", "#80c71f"], ["Marron", "#835432"], ["Bleu clair", "#3ab3da"],
+];
+
 function roundCartographieCoord(value) {
   return Math.round(value * 2) / 2;
 }
@@ -64,8 +75,16 @@ function isPointShape(shape) {
   return shape === "Marker" || shape === "Text";
 }
 
+// Types dont les éléments prennent par défaut la couleur de leur civilisation
+const CARTOGRAPHIE_TYPES_CIVILISATION = ["civilisation", "ville", "quartier"];
+
 function cartographieDefaultColor(shape) {
-  return shape === "Text" ? CartographieTextDefaultColor : cartographieEditor.mode.defaultColor;
+  return shape === "Text" ? CartographieTextDefaultColor : cartographieEditor.defaultColor;
+}
+
+// Élément sans couleur propre : il suit la couleur de la civilisation (textes exclus, toujours clairs par défaut)
+function suitCouleurCivilisation(shape) {
+  return CARTOGRAPHIE_TYPES_CIVILISATION.includes(cartographieEditor.type) && shape !== "Text";
 }
 
 function applyCartographieColor(layer, entry) {
@@ -127,11 +146,24 @@ async function loadCartographieEditorEntity(pathname) {
   }
   if (!entity) throw new Error(`${type} ${typeId} introuvable`);
 
+  // Couleur de la civilisation propriétaire : couleur par défaut des marqueurs et frontières
+  let civilisationColor = null;
+  if (type === "civilisation") {
+    civilisationColor = CivilisationColor(entity);
+  } else if (type === "ville" || type === "quartier") {
+    const civilisationId = type === "ville" ? entity.civilisation_id : entity.ville?.civilisation_id;
+    if (civilisationId) {
+      civilisationColor = await shardApiGet(`/civilisations/read/${civilisationId}`)
+        .then((data) => CivilisationColor(data.civilisation))
+        .catch(() => null);
+    }
+  }
+
   const cartographies = (
     await shardApiGet(`/cartographie/entity/${type}/${typeId}`)
   ).filter((carto) => carto.dimension_id === dimension.id);
 
-  return { type, typeId, entity, dimension, cartographies };
+  return { type, typeId, entity, dimension, cartographies, civilisationColor };
 }
 
 // Formulaire de propriétés affiché dans la popup d'une couche éditable
@@ -191,9 +223,45 @@ function buildCartographieForm(layer, entry) {
   hex.value = entry.color ?? "";
   const setColor = (value) => {
     entry.color = value;
+    entry.colorAuto = false;
     entry.dirty = true;
     applyCartographieColor(layer, entry);
+    defaut.hidden = !suitCouleurCivilisation(entry.shape);
+    colorHint.hidden = true;
+    marquerPastille();
   };
+  // Pastilles de la palette : un clic applique la couleur, la pastille choisie est cerclée
+  const palette = document.createElement("div");
+  palette.style.cssText = "display:flex;flex-wrap:wrap;gap:0.25rem;max-width:14rem";
+  palette.setAttribute("role", "group");
+  palette.setAttribute("aria-label", "Palette de couleurs");
+  const pastilles = CARTOGRAPHIE_PALETTE.map(([nom, valeur]) => {
+    const pastille = document.createElement("button");
+    pastille.type = "button";
+    pastille.title = `${nom} (${valeur})`;
+    pastille.setAttribute("aria-label", nom);
+    pastille.dataset.couleur = valeur;
+    pastille.style.cssText = "width:1.25rem;height:1.25rem;border-radius:9999px;cursor:pointer;padding:0";
+    pastille.style.backgroundColor = valeur;
+    pastille.style.border = "1px solid rgba(0, 0, 0, 0.25)";
+    pastille.addEventListener("click", () => {
+      color.value = hex.value = valeur;
+      hex.classList.remove("input-error");
+      setColor(valeur);
+    });
+    palette.appendChild(pastille);
+    return pastille;
+  });
+  function marquerPastille() {
+    const actuelle = (entry.color || "").toLowerCase();
+    for (const pastille of pastilles) {
+      const choisie = pastille.dataset.couleur === actuelle;
+      pastille.setAttribute("aria-pressed", String(choisie));
+      pastille.style.outline = choisie ? "2px solid currentColor" : "";
+      pastille.style.outlineOffset = choisie ? "2px" : "";
+    }
+  }
+  marquerPastille();
   color.addEventListener("input", () => {
     hex.value = color.value;
     hex.classList.remove("input-error");
@@ -207,8 +275,31 @@ function buildCartographieForm(layer, entry) {
     color.value = value;
     setColor(value);
   });
+  // Retour à la couleur de la civilisation (ou du type si elle n'en a pas) : enregistrée sans couleur
+  const defaut = document.createElement("button");
+  defaut.type = "button";
+  defaut.className = "btn btn-xs btn-ghost rounded-3xl self-start";
+  defaut.textContent = cartographieEditor.civilisationColor ? "Couleur de la civilisation" : "Couleur par défaut";
+  defaut.hidden = entry.colorAuto || !suitCouleurCivilisation(entry.shape);
+  const colorHint = document.createElement("span");
+  colorHint.className = "text-xs opacity-70";
+  colorHint.textContent = cartographieEditor.civilisationColor
+    ? "Couleur de la civilisation, suit ses changements"
+    : "Couleur par défaut (la civilisation n'a pas de couleur)";
+  colorHint.hidden = !entry.colorAuto;
+  defaut.addEventListener("click", () => {
+    entry.color = cartographieDefaultColor(entry.shape);
+    entry.colorAuto = true;
+    entry.dirty = true;
+    applyCartographieColor(layer, entry);
+    color.value = hex.value = entry.color;
+    hex.classList.remove("input-error");
+    defaut.hidden = true;
+    colorHint.hidden = false;
+    marquerPastille();
+  });
   colorRow.append(color, hex);
-  colorField.append(colorLabel, colorRow);
+  colorField.append(colorLabel, colorRow, palette, colorHint, defaut);
   form.appendChild(colorField);
 
   // Suppression locale, appliquée à l'API au clic sur "Save" (comme la gomme de geoman)
@@ -235,6 +326,8 @@ function registerCartographieLayer(layer, shape, data) {
     description: data.description ?? "",
     text: data.text ?? "",
     color: data.color || cartographieDefaultColor(shape),
+    // Sans couleur propre : enregistré sans couleur, suit celle de la civilisation
+    colorAuto: !data.color && suitCouleurCivilisation(shape),
     dirty: data.id == null,
     deleted: false,
   };
@@ -335,7 +428,8 @@ async function setupCartographieEditor(map, pathname) {
   }
 
   const mode = CARTOGRAPHIE_EDITOR_MODES[data.type];
-  cartographieEditor = { ...data, mode, layers: new Map() };
+  const defaultColor = (CARTOGRAPHIE_TYPES_CIVILISATION.includes(data.type) && data.civilisationColor) || mode.defaultColor;
+  cartographieEditor = { ...data, mode, defaultColor, layers: new Map() };
 
   renderCartographieContext(
     map,
@@ -346,7 +440,7 @@ async function setupCartographieEditor(map, pathname) {
   const editableLayer = L.featureGroup().addTo(map);
   for (const carto of data.cartographies) {
     const coords = JSON.parse(carto.coordinates);
-    const color = carto.color || mode.defaultColor;
+    const color = carto.color || defaultColor;
     let layer;
     if (carto.shape_type === "Marker") {
       layer = L.marker(coords, { icon: CartographieMarkerIcon(color), pmIgnore: false });
@@ -377,8 +471,8 @@ async function setupCartographieEditor(map, pathname) {
   });
   map.pm.setGlobalOptions({
     layerGroup: editableLayer,
-    markerStyle: { icon: CartographieMarkerIcon(mode.defaultColor) },
-    pathOptions: { color: mode.defaultColor },
+    markerStyle: { icon: CartographieMarkerIcon(defaultColor) },
+    pathOptions: { color: defaultColor },
   });
   highlightLayerControlEditor();
 
@@ -480,7 +574,8 @@ async function saveCartographie() {
         title: entry.title,
         description: entry.description,
         text: entry.shape === "Text" ? entry.text : null,
-        color: entry.color,
+        // "" : aucune couleur, la carte prend celle de la civilisation
+        color: entry.colorAuto ? "" : entry.color,
         shape_type: entry.shape,
         coordinates: cartographieCoordinates(layer, entry.shape),
       };

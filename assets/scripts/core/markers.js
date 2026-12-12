@@ -93,6 +93,15 @@ function CartographieMarkerIcon(color) {
     iconSize: [31, 42],
   });
 }
+// Couleur d'une civilisation (champ color, choisi sur le site) : couleur par défaut de ses marqueurs, des frontières
+// de ses villes et de ses quartiers ; null sans couleur valide (alors les couleurs par défaut ci-dessous)
+function CivilisationColor(civilisation) {
+  const color = typeof civilisation?.color === "string" ? civilisation.color.trim() : "";
+  return color && CSS.supports("color", color) ? color : null;
+}
+// Frontières d'une ville ou d'un quartier sans couleur propre, quand leur civilisation n'en a pas non plus
+var VilleDefaultColor = "#2e4fb0";
+var QuartierDefaultColor = "#e3a82b";
 // Bâtiment destructible (cartographie "destructible", vue Guerres) : une flamme plutôt que le drapeau
 var DestructibleDefaultColor = "#c98a12";
 function DestructibleMarkerIcon(color) {

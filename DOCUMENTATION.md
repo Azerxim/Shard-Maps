@@ -294,6 +294,11 @@ calques masqueraient les formes en cours d'édition.
 Les couleurs des religions sont calculées comme sur le site (`ReligionColor`) : une religion a la même couleur
 partout.
 
+Une civilisation peut avoir une couleur (`color`, choisie sur sa fiche, `CivilisationColor`) : ses marqueurs, les
+frontières de ses villes et de ses quartiers **sans couleur propre** la prennent, et suivent ses changements. Sans
+couleur de civilisation : couleur des marqueurs, `VilleDefaultColor` (`#2e4fb0`) ou `QuartierDefaultColor` (`#e3a82b`).
+Les textes gardent leur couleur claire par défaut.
+
 ## Éditeur
 
 ### Ouverture
@@ -306,16 +311,18 @@ L'éditeur s'ouvre depuis le site (`openMapEditor` de ShardUI-2) :
 
 | Paramètre         | Mode                   | Formes                        | Couleur par défaut    |
 | ----------------- | ---------------------- | ----------------------------- | --------------------- |
-| `civilisation=ID` | Marqueurs              | Marqueur, texte               | Couleur des marqueurs |
-| `ville=ID`        | Frontières             | Polygone, rectangle           | `#3388ff`             |
-| `quartier=ID`     | Frontières du quartier | Polygone, rectangle           | `#f59e0b`             |
+| `civilisation=ID` | Marqueurs              | Marqueur, texte               | Couleur de la civilisation, sinon des marqueurs |
+| `ville=ID`        | Frontières             | Polygone, rectangle           | Couleur de la civilisation, sinon `#2e4fb0` |
+| `quartier=ID`     | Frontières du quartier | Polygone, rectangle           | Couleur de la civilisation, sinon `#e3a82b` |
 | `guerre=ID`       | Zones de conflit       | Polygone, rectangle, marqueur | `#dc2626`             |
 | `destructible=ID` | Zones et bâtiments destructibles (ID de la ville) | Marqueur (bâtiment), polygone, rectangle (zone) | `#c98a12` |
 | `commerciale=ID`  | Zones commerciales : marchés et quartiers marchands (ID de la ville) | Polygone, rectangle | `#e3a82b` |
 
 Les autres civilisations et villes sont affichées en lecture seule. Les modifications restent locales jusqu'au
 bouton d'enregistrement, qui appelle `/cartographie/create`, `/update/{id}` et `/delete/{id}`. Les coordonnées sont
-stockées au format Leaflet `[-z, x]`, en JSON.
+stockées au format Leaflet `[-z, x]`, en JSON. Dans les trois premiers modes, un élément dont la couleur n'a pas été
+changée est enregistré **sans couleur** (`color` vide, mise à `null` par l'API) : il suit la couleur de la
+civilisation. Le bouton « Couleur de la civilisation » de sa popup l'y ramène après un choix manuel.
 
 Les droits sont vérifiés par Shard-API : Fondateur/Admin de la civilisation (ou administrateur) ; pour une guerre,
 chefs de camp et modérateurs RP d'une guerre en cours ; pour les éléments destructibles d'une ville, les modérateurs RP

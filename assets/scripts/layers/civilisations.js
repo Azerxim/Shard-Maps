@@ -81,6 +81,8 @@ async function MarkersCivilisations(world) {
         carto.type_id === civilisation.id && carto.type === "civilisation",
     );
     let villes = data.villes;
+    // Couleur de la civilisation : celle de ses marqueurs, villes et quartiers qui n'ont pas de couleur propre
+    const civColor = CivilisationColor(civilisation);
 
     // Marqueurs (et éventuels polygones) de la civilisation
     civ_carto.forEach((carto) => {
@@ -102,7 +104,7 @@ async function MarkersCivilisations(world) {
           dbid: carto.id,
           option: "civ",
           coords: carto.coordinates,
-          icon: CartographieMarkerIcon(carto.color),
+          icon: CartographieMarkerIcon(carto.color || civColor),
           popup: popup,
           tooltip: tooltip,
         });
@@ -112,7 +114,8 @@ async function MarkersCivilisations(world) {
           dbid: carto.id,
           option: "civ",
           coords: carto.coordinates,
-          color: carto.color,
+          // Les textes gardent leur couleur claire par défaut, lisible sur la carte
+          color: carto.shape_type === "Text" ? carto.color : carto.color || civColor,
           text: carto.text,
           popup: popup,
           tooltip: tooltip,
@@ -179,7 +182,7 @@ async function MarkersCivilisations(world) {
           option: "civ",
           // authorisation: data.authorisation,
           coords: polygon.coordinates,
-          color: polygon.color,
+          color: polygon.color || civColor || VilleDefaultColor,
           text: polygon.text,
           icon: icon,
           popup: popup,
@@ -223,7 +226,7 @@ async function MarkersCivilisations(world) {
               dbid: polygon.id,
               option: "quartier",
               coords: polygon.coordinates,
-              color: polygon.color,
+              color: polygon.color || civColor || QuartierDefaultColor,
               text: polygon.text,
               popup: quartierPopup,
               tooltip: ``,
