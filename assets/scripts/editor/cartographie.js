@@ -99,7 +99,22 @@ function applyCartographieTextStyle(layer, entry) {
   const element = layer.pm.getElement?.();
   if (!element) return;
   Object.assign(element.style, CartographieTextCss(entry.color, { size: entry.textSize, background: entry.textBackground }));
+  // Niveau de zoom du texte : son échelle suit la carte comme sur la carte publiée
+  element.dataset.cartoTexteZoom = String(CartographieTextZoom(entry.textZoom));
+  if (cartographieEditor?.map) CartographieTextApplyScale(cartographieEditor.map);
   layer.pm._autoResize?.();
+}
+
+// Zones de texte de l'éditeur : elles suivent l'échelle de la carte comme les textes publiés (CartographieTextScaling),
+// sans jamais disparaître (il faut pouvoir les retrouver), et sont redimensionnées après chaque zoom
+function suivreZoomTextesEditeur(map) {
+  CartographieTextScaling(map);
+  map.on("zoomend", () => {
+    if (!cartographieEditor) return;
+    for (const [layer, entry] of cartographieEditor.layers) {
+      if (entry.shape === "Text" && !entry.deleted) layer.pm._autoResize?.();
+    }
+  });
 }
 
 function cartographieCoordinates(layer, shape) {
@@ -258,7 +273,47 @@ function buildCartographieTextStyleFields(layer, entry) {
   tailleLigne.append(choix, nombre, px);
   taille.append(tailleLibelle, tailleLigne);
 
-  wrapper.append(fond, taille);
+  // Niveau de zoom : celui où le texte a sa taille ; plus loin il rétrécit (et disparaît s'il devient illisible)
+  const zoom = document.createElement("div");
+  zoom.className = "flex flex-col gap-1";
+  const zoomLibelle = document.createElement("span");
+  zoomLibelle.textContent = "Taille réelle au zoom";
+  const zoomLigne = document.createElement("div");
+  zoomLigne.className = "flex flex-row items-center gap-2";
+  const zoomChoix = document.createElement("select");
+  zoomChoix.className = "select select-sm";
+  zoomChoix.setAttribute("aria-label", "Niveau de zoom du texte");
+  const map = cartographieEditor.map;
+  const zoomMin = Math.max(CartographieTextZoomMin, Math.ceil(map.getMinZoom()));
+  const zoomMax = Math.min(CartographieTextZoomMax, Math.floor(Number.isFinite(map.getMaxZoom()) ? map.getMaxZoom() : 5));
+  for (let niveau = zoomMax; niveau >= zoomMin; niveau--) {
+    const option = document.createElement("option");
+    option.value = String(niveau);
+    option.textContent = `${CartographieZoomLabel(niveau)}${niveau === CartographieTextReferenceZoom ? " (1 bloc = 1 px)" : ""}`;
+    zoomChoix.appendChild(option);
+  }
+  zoomChoix.value = String(CartographieTextZoom(entry.textZoom));
+  zoomChoix.addEventListener("change", () => {
+    entry.textZoom = Number(zoomChoix.value);
+    appliquer();
+  });
+  const zoomActuel = document.createElement("button");
+  zoomActuel.type = "button";
+  zoomActuel.className = "btn btn-xs btn-ghost rounded-3xl";
+  zoomActuel.textContent = "Zoom actuel";
+  zoomActuel.title = "Le texte a sa taille au zoom de la carte affichée";
+  zoomActuel.addEventListener("click", () => {
+    entry.textZoom = Math.min(zoomMax, Math.max(zoomMin, Math.round(map.getZoom())));
+    zoomChoix.value = String(entry.textZoom);
+    appliquer();
+  });
+  const zoomAide = document.createElement("span");
+  zoomAide.className = "text-xs opacity-70";
+  zoomAide.textContent = "Plus près, il garde sa taille ; plus loin, il rétrécit avec la carte.";
+  zoomLigne.append(zoomChoix, zoomActuel);
+  zoom.append(zoomLibelle, zoomLigne, zoomAide);
+
+  wrapper.append(fond, taille, zoom);
   return wrapper;
 }
 
@@ -425,6 +480,8 @@ function registerCartographieLayer(layer, shape, data) {
     // Texte : taille (vide : normale) et fond (vide : avec fond, rendu des anciens textes ; un nouveau texte est sans fond)
     textSize: data.text_size ?? null,
     textBackground: data.text_background ?? (data.id == null ? false : null),
+    // Zoom où le texte a sa taille (vide : 1:1) ; un nouveau texte prend le zoom où il est posé
+    textZoom: data.text_zoom ?? (data.id == null && cartographieEditor?.map ? Math.round(cartographieEditor.map.getZoom()) : null),
     color: data.color || cartographieDefaultColor(shape),
     // Sans couleur propre : enregistré sans couleur, suit celle de la civilisation
     colorAuto: !data.color && suitCouleurCivilisation(shape),
@@ -529,7 +586,7 @@ async function setupCartographieEditor(map, pathname) {
 
   const mode = CARTOGRAPHIE_EDITOR_MODES[data.type];
   const defaultColor = (CARTOGRAPHIE_TYPES_CIVILISATION.includes(data.type) && data.civilisationColor) || mode.defaultColor;
-  cartographieEditor = { ...data, mode, defaultColor, layers: new Map() };
+  cartographieEditor = { ...data, mode, defaultColor, map, layers: new Map() };
 
   renderCartographieContext(
     map,
@@ -553,6 +610,7 @@ async function setupCartographieEditor(map, pathname) {
     registerCartographieLayer(layer, carto.shape_type, carto);
   }
 
+  suivreZoomTextesEditeur(map);
   map.pm.setLang("fr");
   map.pm.addControls({
     position: "topleft",
@@ -675,7 +733,11 @@ async function saveCartographie() {
         description: entry.description,
         text: entry.shape === "Text" ? entry.text : null,
         ...(entry.shape === "Text"
-          ? { text_size: entry.textSize ?? CartographieTextDefaultSize, text_background: entry.textBackground !== false }
+          ? {
+            text_size: entry.textSize ?? CartographieTextDefaultSize,
+            text_background: entry.textBackground !== false,
+            text_zoom: CartographieTextZoom(entry.textZoom),
+          }
           : {}),
         // "" : aucune couleur, la carte prend celle de la civilisation
         color: entry.colorAuto ? "" : entry.color,

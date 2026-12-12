@@ -326,8 +326,11 @@ civilisation. Le bouton « Couleur de la civilisation » de sa popup l'y ramène
 
 Un **texte** se règle dans sa popup : avec un fond sombre (le rendu d'origine) ou sans fond, ses lettres cernées d'un
 liseré de contraste pour rester lisibles ; taille au choix (Petit 11, Normal 13, Grand 18, Très grand 26, Titre 40, ou
-de 8 à 64 px). Enregistrés dans `text_background` et `text_size` ; un texte sans réglage (ancien) garde fond et 13 px,
-un nouveau texte part sans fond. Rendu commun à l'éditeur et à la carte : `CartographieTextCss` (`core/markers.js`).
+de 8 à 64 px) et **niveau de zoom** (« Taille réelle au zoom », ou « Zoom actuel ») : à ce zoom et plus près, le texte
+a sa taille ; en dézoomant, il rétrécit de moitié à chaque cran avec la carte, et disparaît sous 6 px. Enregistrés dans
+`text_background`, `text_size` et `text_zoom` ; un texte sans réglage (ancien) garde fond, 13 px et le zoom 1:1 (0, un
+bloc par pixel), un nouveau texte part sans fond, au zoom où il est posé. Rendu commun à l'éditeur et à la carte :
+`CartographieTextCss` et `CartographieTextScaling` (`core/markers.js`).
 
 Les droits sont vérifiés par Shard-API : Fondateur/Admin de la civilisation (ou administrateur) ; pour une guerre,
 chefs de camp et modérateurs RP d'une guerre en cours ; pour les éléments destructibles d'une ville, les modérateurs RP

@@ -167,40 +167,87 @@ function CartographieTextHalo(color) {
   const yiq = (((n >> 16) & 255) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000;
   return yiq >= 128 ? "rgba(0, 0, 0, 0.85)" : "rgba(255, 255, 255, 0.9)";
 }
-// Style d'un texte : style = { size, background } (champs text_size, text_background de Shard-API).
+// ===== Échelle des textes =====
+// Chaque texte a son niveau de zoom (text_zoom, vide : CartographieTextReferenceZoom, le 1:1 où un bloc fait un pixel) :
+// à ce zoom et plus près, il a sa taille ; en dézoomant, il rétrécit de moitié à chaque cran, et disparaît sous
+// CartographieTextMinVisible pixels. L'échelle de chaque texte est sa variable CSS --carto-texte-echelle, recalculée à
+// chaque zoom (CartographieTextScaling) ; ses tailles en calc(… * échelle) la suivent.
+var CartographieTextReferenceZoom = 0;
+var CartographieTextMinVisible = 6;
+var CartographieTextZoomMin = -10;
+var CartographieTextZoomMax = 10;
+function CartographieTextZoom(zoom) {
+  const value = parseInt(zoom, 10);
+  return Number.isFinite(value) ? Math.min(CartographieTextZoomMax, Math.max(CartographieTextZoomMin, value)) : CartographieTextReferenceZoom;
+}
+function CartographieTextEchelle(zoom, reference) {
+  return Math.min(1, Math.pow(2, zoom - CartographieTextZoom(reference)));
+}
+// Libellé d'un niveau de zoom : 0 → « 1:1 », -2 → « 1:4 », 2 → « 4:1 »
+function CartographieZoomLabel(zoom) {
+  return zoom >= 0 ? `${Math.pow(2, zoom)}:1` : `1:${Math.pow(2, -zoom)}`;
+}
+// Échelle de tous les textes d'une carte ([data-carto-texte-zoom]) pour un zoom donné ; un texte publié
+// ([data-carto-texte-taille]) trop petit est masqué, une zone de texte de l'éditeur jamais
+function CartographieTextApplyScale(map, zoom = map.getZoom()) {
+  for (const element of map.getContainer().querySelectorAll("[data-carto-texte-zoom]")) {
+    const echelle = CartographieTextEchelle(zoom, element.dataset.cartoTexteZoom);
+    element.style.setProperty("--carto-texte-echelle", String(echelle));
+    if (element.dataset.cartoTexteTaille) {
+      element.style.visibility = Number(element.dataset.cartoTexteTaille) * echelle < CartographieTextMinVisible ? "hidden" : "";
+    }
+  }
+}
+// À appeler une fois par carte (CartographieTextMarker s'en charge) ; sans effet ensuite
+function CartographieTextScaling(map) {
+  if (!map || map._cartoTexteEchelle) return;
+  map._cartoTexteEchelle = true;
+  // zoomanim : l'échelle change avec l'animation du zoom, pas après
+  map.on("zoomanim", (e) => CartographieTextApplyScale(map, e.zoom));
+  map.on("zoomend layeradd", () => CartographieTextApplyScale(map));
+  CartographieTextApplyScale(map);
+}
+
+// Style d'un texte : style = { size, background, zoom } (champs text_size, text_background, text_zoom de Shard-API).
 // background vide (anciens textes) : avec fond sombre, le rendu d'origine ; sans fond : liseré pour rester lisible.
+// Tailles en calc(… * échelle) : le texte suit le zoom (CartographieTextScaling).
 function CartographieTextCss(color, style = {}) {
   const size = CartographieTextSize(style.size);
   const avecFond = style.background !== false;
   const halo = CartographieTextHalo(color);
+  const px = (valeur) => `calc(${valeur}px * var(--carto-texte-echelle, 1))`;
   return {
     color: CartographieTextColor(color),
-    fontSize: `${size}px`,
-    lineHeight: `${Math.round(size * 1.3)}px`,
+    fontSize: px(size),
+    lineHeight: px(Math.round(size * 1.3)),
     backgroundColor: avecFond ? "rgba(0, 0, 0, 0.7)" : "transparent",
     textShadow: avecFond ? "none" : `0 0 2px ${halo}, 0 0 3px ${halo}, 0 0 1px ${halo}`,
     fontWeight: avecFond ? "normal" : "600",
-    padding: avecFond ? `${Math.round(size * 0.3)}px ${Math.round(size * 0.55)}px 0 ${Math.round(size * 0.55)}px` : "0",
+    borderRadius: px(3),
+    padding: avecFond ? `${px(Math.round(size * 0.3))} ${px(Math.round(size * 0.55))} 0 ${px(Math.round(size * 0.55))}` : "0",
   };
 }
 // Style d'un élément depuis Shard-API (une forme de cartographie)
 function CartographieTextStyleOf(carto) {
-  return { size: carto?.text_size, background: carto?.text_background };
+  return { size: carto?.text_size, background: carto?.text_background, zoom: carto?.text_zoom };
 }
 function CartographieTextMarker(coords, text, color, options = {}, style = {}) {
   const css = CartographieTextCss(color, style);
   const declarations = Object.entries(css)
     .map(([key, value]) => `${key.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase())}:${value}`)
     .join(";");
-  return L.marker(coords, {
+  const marker = L.marker(coords, {
     ...options,
     icon: L.divIcon({
       className: "",
       iconSize: null,
       iconAnchor: [0, 0],
-      html: `<div style="display:inline-block;white-space:pre;border-radius:3px;${declarations};">${escapeHtml(text)}</div>`,
+      html: `<div data-carto-texte-taille="${CartographieTextSize(style.size)}" data-carto-texte-zoom="${CartographieTextZoom(style.zoom)}" style="display:inline-block;white-space:pre;${declarations};">${escapeHtml(text)}</div>`,
     }),
   });
+  // Ajouté à une carte : la carte suit l'échelle des textes (une seule fois par carte)
+  marker.on("add", () => CartographieTextScaling(marker._map));
+  return marker;
 }
 // Couleurs des religions : champ `color` de la religion s'il s'agit d'une
 // couleur CSS valide (ce qui exclut toute injection dans le HTML/SVG), sinon
