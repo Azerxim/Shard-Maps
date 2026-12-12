@@ -2,8 +2,8 @@
 """Génération hebdomadaire des cartes MinedMap à partir du monde hébergé sur Minestrator.
 
 Adapté de MinedMap Viewer Generator (https://github.com/Azerxim/MinedMap-Viewer-Generator) :
-- le monde est récupéré par SFTP (l'API Minestrator ne permet pas de télécharger les sauvegardes),
-  en ne copiant que level.dat et les dossiers region, et uniquement les fichiers modifiés ;
+- le dossier du monde est récupéré en entier par SFTP (l'API Minestrator ne permet pas de télécharger les
+  sauvegardes) dans work/sauvegarde, en ne copiant que les fichiers modifiés ;
 - ou repris d'une sauvegarde déjà sur la machine avec --local-world (MAP_LOCAL_WORLD) ;
 - les cartes sont générées de façon incrémentale dans work/output puis publiées dans assets/data ;
 - maps.json est mis à jour sans écraser les entrées existantes ;
@@ -13,8 +13,9 @@ Adapté de MinedMap Viewer Generator (https://github.com/Azerxim/MinedMap-Viewer
 - mondes Minecraft 26.x (dimensions/minecraft/<dimension>, players/) : copiés dans la disposition classique
   (region, DIM-1, playerdata) que MinedMap et world_stats lisent, et level.dat complété de SpawnX/Y/Z ;
 - quand le monde change (nouvelle saison), l'ancienne copie de travail est archivée dans work/archives ;
-- la copie qui a servi aux cartes est publiée en téléchargement (assets/data/telechargement : archive zip et
-  monde.json), sans les données des joueurs ; désactivable avec --no-archive ou MAP_ARCHIVE=0.
+- la sauvegarde qui a servi aux cartes est publiée en téléchargement, telle qu'elle est sur le serveur
+  (assets/data/telechargement : archive zip et monde.json), sans les données des joueurs ; désactivable avec
+  --no-archive ou MAP_ARCHIVE=0.
 
 Lancer via run.sh (environnement virtuel, verrou, logs).
 """
@@ -50,26 +51,27 @@ MAPS_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
 CACHE_DIR = os.path.join(SCRIPT_DIR, ".cache")
 WORK_DIR = os.path.join(SCRIPT_DIR, "work")
 WORLD_DIR = os.path.join(WORK_DIR, "world")
+# Dossier du monde copié en entier, dans sa disposition d'origine : lu par le relevé et publié en téléchargement ;
+# work/world n'en reprend que level.dat et les régions (liens matériels), dans la disposition lue par MinedMap
+SAUVEGARDE_DIR = os.path.join(WORK_DIR, "sauvegarde")
+# Jamais copiés : verrou du serveur en marche
+SAUVEGARDE_IGNORES = ("session.lock",)
 OUTPUT_DIR = os.path.join(WORK_DIR, "output")
 DATA_DIR = os.path.join(MAPS_DIR, "assets", "data")
 CONFIG_PATH = os.path.join(SCRIPT_DIR, "maps.config.json")
 
-# Dossiers lus par world_stats.py, en plus de region : entités par dimension, joueurs à la racine du monde
-STATS_DIMENSION_DIRS = ("entities",)
-STATS_WORLD_DIRS = ("playerdata", "stats")
-
 # Minecraft 26.x : chaque dimension sous dimensions/minecraft/, les joueurs sous players/.
-# La copie de travail garde la disposition classique (clé), lue par MinedMap et world_stats.
+# La copie pour les cartes (work/world) garde la disposition classique (clé), lue par MinedMap.
 DIMENSIONS_26 = {"": "dimensions/minecraft/overworld", "DIM-1": "dimensions/minecraft/the_nether", "DIM1": "dimensions/minecraft/the_end"}
-JOUEURS_26 = {"playerdata": "players/data", "stats": "players/stats"}
 MARQUEUR_MONDE = os.path.join(WORK_DIR, ".monde")  # nom du monde de la copie de travail
 ARCHIVES_DIR = os.path.join(WORK_DIR, "archives")
 
-# Monde téléchargeable : la copie de travail qui a servi aux cartes, sans les joueurs (playerdata, stats, usercache).
-# Nom fixe pour que les liens du site et de la carte restent valables d'une génération à l'autre.
+# Monde téléchargeable : la sauvegarde entière qui a servi aux cartes, jouable en solo, sans les joueurs.
+# Nom fixe pour que les liens du site restent valables d'une génération à l'autre.
 TELECHARGEMENT_DIR = os.path.join(DATA_DIR, "telechargement")
 ARCHIVE_MONDE = "tetrago-monde.zip"
-ARCHIVE_DOSSIERS = ("region", "entities")
+# Chemins (depuis la racine du monde) jamais publiés : données des joueurs, disposition classique et 26.x
+ARCHIVE_EXCLUS = ("playerdata", "stats", "advancements", "players", "session.lock")
 
 MINESTRATOR_API = "https://mine.sttr.io"
 MMVG_DIR = os.path.join(CACHE_DIR, "MinedMap-Viewer-Generator", "MinedMap")
@@ -223,11 +225,13 @@ def sync_file(sftp, remote, local, attr, stats):
     stats["bytes"] += attr.st_size
 
 
-def mirror_dir(sftp, remote, local, stats):
+def mirror_dir(sftp, remote, local, stats, ignores=()):
     """Copie un dossier distant, en supprimant localement ce qui n'existe plus sur le serveur."""
     os.makedirs(local, exist_ok=True)
     seen = set()
     for attr in sftp.listdir_attr(remote):
+        if attr.filename in ignores:
+            continue
         seen.add(attr.filename)
         remote_path = posixpath.join(remote, attr.filename)
         local_path = os.path.join(local, attr.filename)
@@ -312,7 +316,7 @@ def preparer_copie(nom_monde):
     if os.path.exists(MARQUEUR_MONDE):
         with open(MARQUEUR_MONDE, encoding="utf-8") as f:
             ancien = f.read().strip()
-    contenu = [nom for nom in ("world", "output", "usercache.json") if os.path.exists(os.path.join(WORK_DIR, nom))]
+    contenu = [nom for nom in ("world", "sauvegarde", "output", "usercache.json") if os.path.exists(os.path.join(WORK_DIR, nom))]
     nouveau = ancien != nom_monde and bool(contenu)
     if nouveau:
         cible = os.path.join(ARCHIVES_DIR, f"{ancien or 'monde-precedent'}_{dt.datetime.now():%Y-%m-%d_%H%M%S}")
@@ -361,9 +365,6 @@ def download_world(sources, avec_stats=False):
         if not remote_exists(sftp, posixpath.join(remote_world, "level.dat")):
             raise RuntimeError(f"level.dat introuvable dans {remote_world}")
         log("SFTP", f"Monde : {remote_world}")
-        monde_26 = disposition_26(lambda path: remote_exists(sftp, path), remote_world)
-        if monde_26:
-            log("SFTP", "Disposition Minecraft 26.x (dimensions/minecraft/, players/)")
         nouveau_monde = preparer_copie(posixpath.basename(remote_world))
 
         # Sauvegarde automatique suspendue : save-on sera renvoyé quoi qu'il arrive ensuite
@@ -372,31 +373,11 @@ def download_world(sources, avec_stats=False):
             if use_save_commands:
                 # Suspendre l'écriture des régions pendant la copie pour avoir des fichiers cohérents
                 sauvegardes_suspendues = suspendre_sauvegardes(server_id)
-            os.makedirs(WORLD_DIR, exist_ok=True)
-            sync_file(sftp, posixpath.join(remote_world, "level.dat"), os.path.join(WORLD_DIR, "level.dat"),
-                      sftp.stat(posixpath.join(remote_world, "level.dat")), stats)
-            dossiers = ("region",) + (STATS_DIMENSION_DIRS if avec_stats else ())
-            for source in sources:
-                # Minecraft 26.x : chaque dimension a son propre level.dat, gardé pour que le monde téléchargé s'ouvre
-                dimension_dat = posixpath.join(remote_world, chemin_source(source, monde_26), "level.dat")
-                if monde_26 and remote_exists(sftp, dimension_dat):
-                    os.makedirs(os.path.join(WORLD_DIR, source), exist_ok=True)
-                    sync_file(sftp, dimension_dat, os.path.join(WORLD_DIR, source, "level.dat"), sftp.stat(dimension_dat), stats)
-                for dossier in dossiers:
-                    remote_dir = posixpath.join(remote_world, chemin_source(source, monde_26), dossier)
-                    local_dir = os.path.join(WORLD_DIR, source, dossier)
-                    if remote_exists(sftp, remote_dir):
-                        log("SFTP", f"Synchronisation de {source or '.'}/{dossier}")
-                        mirror_dir(sftp, remote_dir, local_dir, stats)
-                    elif dossier == "region":
-                        log("WARN", f"{source or '.'}/region absent sur le serveur")
+            # Le dossier du monde en entier (dimensions, data, poi, joueurs…) : jouable tel quel une fois téléchargé
+            log("SFTP", f"Synchronisation de {remote_world}")
+            mirror_dir(sftp, remote_world, SAUVEGARDE_DIR, stats, ignores=SAUVEGARDE_IGNORES)
             if avec_stats:
-                # Joueurs (positions, lits, temps de jeu) et pseudos, pour les statistiques
-                for dossier in STATS_WORLD_DIRS:
-                    remote_dir = posixpath.join(remote_world, JOUEURS_26[dossier] if monde_26 else dossier)
-                    if remote_exists(sftp, remote_dir):
-                        log("SFTP", f"Synchronisation de {dossier}")
-                        mirror_dir(sftp, remote_dir, os.path.join(WORLD_DIR, dossier), stats)
+                # Pseudos des joueurs, pour les statistiques (racine du serveur, hors du monde)
                 usercache = posixpath.join(root, "usercache.json")
                 if remote_exists(sftp, usercache):
                     sync_file(sftp, usercache, os.path.join(WORK_DIR, "usercache.json"), sftp.stat(usercache), stats)
@@ -409,7 +390,7 @@ def download_world(sources, avec_stats=False):
 
     log("SFTP", f"{stats['downloaded']} fichier(s) téléchargé(s) ({stats['bytes'] / 1048576:.1f} Mo), "
                 f"{stats['skipped']} inchangé(s), {stats['deleted']} supprimé(s)")
-    completer_level_dat(os.path.join(WORLD_DIR, "level.dat"))
+    preparer_monde_cartes(SAUVEGARDE_DIR, sources)
     return nouveau_monde
 
 
@@ -480,12 +461,19 @@ def copy_local_world(root, sources):
     La sauvegarde n'est jamais modifiée (MinedMap lit work/world, où level.dat est recopié au besoin).
     Sur un serveur en cours d'exécution, préférer une sauvegarde arrêtée : les régions peuvent être incomplètes.
     """
-    stats = {"copied": 0, "skipped": 0, "deleted": 0, "bytes": 0}
     log("LOCAL", f"Monde : {root}")
+    nouveau_monde = preparer_copie(mcworld.infos_monde(root)["nom"])
+    preparer_monde_cartes(root, sources)
+    return nouveau_monde
+
+
+def preparer_monde_cartes(root, sources):
+    """work/world depuis un monde complet (sauvegarde locale ou work/sauvegarde) : level.dat et régions, par lien
+    matériel quand c'est possible, dans la disposition classique lue par MinedMap. Le monde n'est jamais modifié."""
+    stats = {"copied": 0, "skipped": 0, "deleted": 0, "bytes": 0}
     monde_26 = disposition_26(os.path.exists, root)
     if monde_26:
         log("LOCAL", "Disposition Minecraft 26.x (dimensions/minecraft/, players/)")
-    nouveau_monde = preparer_copie(mcworld.infos_monde(root)["nom"])
     os.makedirs(WORLD_DIR, exist_ok=True)
     link_or_copy(os.path.join(root, "level.dat"), os.path.join(WORLD_DIR, "level.dat"), stats)
     for source in sources:
@@ -495,10 +483,9 @@ def copy_local_world(root, sources):
             mirror_local_dir(region, os.path.join(WORLD_DIR, source, "region"), stats)
         else:
             log("WARN", f"{source or '.'}/region absent de la sauvegarde")
-    log("LOCAL", f"{stats['copied']} fichier(s) repris ({stats['bytes'] / 1048576:.1f} Mo), "
+    log("LOCAL", f"Copie pour les cartes : {stats['copied']} fichier(s) repris ({stats['bytes'] / 1048576:.1f} Mo), "
                  f"{stats['skipped']} inchangé(s), {stats['deleted']} supprimé(s)")
     completer_level_dat(os.path.join(WORLD_DIR, "level.dat"))
-    return nouveau_monde
 
 
 def discover_local_dimensions(root):
@@ -595,30 +582,29 @@ def update_maps_json(generated):
     log("PUB", "maps.json mis à jour")
 
 
-def publier_archive_monde(sources):
-    """Archive zip de work/world (level.dat, puis level.dat, region et entities de chaque dimension), sans les
-    joueurs, et sa description monde.json. Écrites à côté puis renommées : le lien publié reste toujours valable."""
-    infos = mcworld.infos_monde(WORLD_DIR)
+def publier_archive_monde(monde, sources):
+    """Archive zip du dossier du monde entier (monde : sauvegarde locale ou work/sauvegarde), dans sa disposition
+    d'origine pour s'ouvrir en solo, sans les joueurs (ARCHIVE_EXCLUS), et sa description monde.json.
+    Écrites à côté puis renommées : le lien publié reste toujours valable."""
+    infos = mcworld.infos_monde(monde)
     racine = re.sub(r"[^A-Za-z0-9_-]+", "_", infos["nom"] or "") or "monde"  # dossier du monde une fois décompressé
     os.makedirs(TELECHARGEMENT_DIR, exist_ok=True)
     archive = os.path.join(TELECHARGEMENT_DIR, ARCHIVE_MONDE)
     tmp = os.path.join(TELECHARGEMENT_DIR, f".{ARCHIVE_MONDE}.tmp")
-    dimensions = []
+    dimensions = [source or "overworld" for source in sources
+                  if os.path.isdir(os.path.join(mcworld.dossier_dimension(monde, source), "region"))]
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
-        z.write(os.path.join(WORLD_DIR, "level.dat"), f"{racine}/level.dat")
-        for source in sources:
-            dossier_dimension = os.path.join(WORLD_DIR, source)
-            if not os.path.isdir(os.path.join(dossier_dimension, "region")):
-                continue
-            dimensions.append(source or "overworld")
-            prefixe = posixpath.join(racine, source.replace(os.sep, "/")) if source else racine
-            if source and os.path.isfile(os.path.join(dossier_dimension, "level.dat")):
-                z.write(os.path.join(dossier_dimension, "level.dat"), f"{prefixe}/level.dat")
-            for dossier in ARCHIVE_DOSSIERS:
-                for chemin, _, fichiers in os.walk(os.path.join(dossier_dimension, dossier)):
-                    for fichier in sorted(fichiers):
-                        complet = os.path.join(chemin, fichier)
-                        z.write(complet, posixpath.join(prefixe, os.path.relpath(complet, dossier_dimension).replace(os.sep, "/")))
+        for chemin, dossiers, fichiers in os.walk(monde):
+            relatif = os.path.relpath(chemin, monde)
+            if relatif == ".":
+                dossiers[:] = [d for d in dossiers if d not in ARCHIVE_EXCLUS]
+                fichiers = [f for f in fichiers if f not in ARCHIVE_EXCLUS]
+            dossiers.sort()
+            for fichier in sorted(fichiers):
+                if fichier.endswith(".part"):  # copie SFTP interrompue
+                    continue
+                complet = os.path.join(chemin, fichier)
+                z.write(complet, posixpath.join(racine, os.path.relpath(complet, monde).replace(os.sep, "/")))
     empreinte = hashlib.sha256()
     with open(tmp, "rb") as f:
         for bloc in iter(lambda: f.read(1 << 20), b""):
@@ -730,8 +716,10 @@ def main():
     else:
         nouveau_monde = download_world(sources, avec_stats=avec_stats)
 
-    # La sauvegarde locale est lue telle quelle : seules les régions sont recopiées pour MinedMap
-    stats_root = local_root or WORLD_DIR
+    # Monde complet, lu tel quel par le relevé et publié en téléchargement : la sauvegarde locale, sinon la copie
+    # SFTP (work/sauvegarde) ; seules les régions sont recopiées dans work/world pour MinedMap
+    monde_complet = local_root or (SAUVEGARDE_DIR if os.path.exists(os.path.join(SAUVEGARDE_DIR, "level.dat")) else None)
+    stats_root = monde_complet or WORLD_DIR
     stats_server_root = os.path.dirname(local_root.rstrip(os.sep)) if local_root else WORK_DIR
 
     if args.stats_only:
@@ -762,7 +750,9 @@ def main():
         # Le monde téléchargeable est celui des cartes publiées ; --only le laisse tel quel (cartes en partie à jour)
         if not args.no_archive and not args.only and env_flag("MAP_ARCHIVE", True):
             try:
-                publier_archive_monde(sources)
+                if not monde_complet:
+                    raise RuntimeError("aucune sauvegarde complète dans work/sauvegarde (relancer sans --skip-download)")
+                publier_archive_monde(monde_complet, sources)
             except Exception as error:  # les cartes sont publiées : l'archive ne doit pas faire échouer la génération
                 log("ERROR", f"Monde téléchargeable : {error}")
 

@@ -352,7 +352,7 @@ Le jeton n'est valable que pour la Shard-API qui l'a émis : `SHARD_API_BASE_URL
 | Commande                                 | Effet                                                      |
 | ---------------------------------------- | ---------------------------------------------------------- |
 | `npm run maps:generate`                  | Téléchargement SFTP, génération, publication, statistiques |
-| `npm run maps:generate:local`            | Regénère depuis la copie `work/world` déjà téléchargée     |
+| `npm run maps:generate:local`            | Regénère depuis la copie `work/sauvegarde` déjà téléchargée |
 | `npm run maps:generate:world -- /chemin` | Utilise une sauvegarde présente sur la machine             |
 | `npm run maps:generate:no-stats`         | Téléchargement SFTP, génération, publication, sans relevé  |
 | `npm run maps:cron:install`              | Tâche cron hebdomadaire (lundi 4 h 00 par défaut)          |
@@ -364,7 +364,7 @@ Options (après `--`) :
 | ---------------------- | --------------------------------------------------------------------------------------------- |
 | `--update-tools`       | Met à jour `paramiko` et MinedMap (premier argument de `run.sh`)                              |
 | `--only NOM`           | Ne traite que cette carte (répétable)                                                         |
-| `--skip-download`      | Utilise `work/world`                                                                          |
+| `--skip-download`      | Utilise `work/world` et `work/sauvegarde` déjà présents                                       |
 | `--local-world CHEMIN` | Dossier du monde (contenant `level.dat`) ou du serveur (monde trouvé via `server.properties`) |
 | `--no-publish`         | Génère sans copier dans `assets/data`                                                         |
 | `--no-stats`           | Pas de relevé du monde                                                                        |
@@ -392,14 +392,16 @@ requise), et affiche l'état : en cours (verrou `.cache/run.lock`), date de `map
 `generate_maps.py` :
 
 1. **Récupération** : l'API Minestrator ne permet pas de télécharger les sauvegardes. Le monde est copié par SFTP
-   (`level.dat` et dossiers `region`, fichiers modifiés seulement), entre `save-off` / `save-all flush` et
+   en entier dans `work/sauvegarde`, dans sa disposition d'origine (fichiers modifiés seulement, sans
+   `session.lock`), entre `save-off` / `save-all flush` et
    `save-on` envoyés par l'API ; serveur arrêté, la copie se fait sans ces commandes. Avec `--local-world`, les
-   fichiers sont repris par lien matériel quand c'est possible, sans modifier la sauvegarde.
+   sauvegarde locale tient lieu de `work/sauvegarde`. `work/world` en reprend `level.dat` et les `region` par lien
+   matériel quand c'est possible (aucune place en plus), sans modifier la sauvegarde ; le relevé lit la sauvegarde
+   complète directement.
    - **Minecraft 26.x** : les dimensions sont rangées sous `dimensions/minecraft/<overworld|the_nether|the_end>` et
-     les joueurs sous `players/data` et `players/stats`. La copie de travail garde la disposition classique
-     (`region`, `DIM-1`, `playerdata`, `stats`) lue par MinedMap et le relevé, et `level.dat` y est complété de
-     `SpawnX/Y/Z` (tirés de `spawn.pos`), que MinedMap 2.2 exige. Le `level.dat` de chaque dimension est
-     aussi copié, pour que le monde téléchargeable s'ouvre.
+     les joueurs sous `players/data` et `players/stats`. `work/world` garde la disposition classique
+     (`region`, `DIM-1`) lue par MinedMap, et `level.dat` y est complété de
+     `SpawnX/Y/Z` (tirés de `spawn.pos`), que MinedMap 2.2 exige (`work/sauvegarde` n'est jamais modifié).
    - **Nouveau monde** (nouvelle saison) : si le monde diffère de celui de la copie de travail (`work/.monde`),
      l'ancienne copie et ses cartes intermédiaires sont déplacées dans `work/archives/` au lieu d'être écrasées,
      et la génération repart de zéro (sans reprendre les tuiles publiées de l'ancien monde).
@@ -407,16 +409,17 @@ requise), et affiche l'état : en cours (verrou `.cache/run.lock`), date de `map
    sans aucune région (pas encore explorée) est ignorée, sans erreur.
 3. **Publication** : chaque carte réussie est copiée dans `assets/data/<nom>` et `maps.json` est mis à jour sans
    perdre les entrées existantes. Une carte en erreur garde ses anciennes tuiles.
-4. **Monde téléchargeable** : la copie de travail qui a servi aux cartes est publiée dans
-   `assets/data/telechargement/` : `tetrago-monde.zip` (dossier du monde : `level.dat`, puis `level.dat`, `region`
-   et `entities` de chaque dimension) et `monde.json` (`fichier`, `monde`, `version`, `date`, `taille`, `sha256`,
-   `dimensions`). **Jamais les joueurs** : ni `playerdata`, ni `stats`, ni `usercache.json`. Le monde est complet
+4. **Monde téléchargeable** : la sauvegarde entière qui a servi aux cartes (`work/sauvegarde`, ou la sauvegarde de
+   `--local-world`) est publiée dans `assets/data/telechargement/`, telle quelle pour s'ouvrir en solo :
+   `tetrago-monde.zip` (dossier du monde complet : `level.dat`, `data`, dimensions avec `region`, `entities`,
+   `poi`…) et `monde.json` (`fichier`, `monde`, `version`, `date`, `taille`, `sha256`,
+   `dimensions`). **Jamais les joueurs** : ni `playerdata`, `stats`, `advancements` (`players/` en 26.x), ni
+   `usercache.json`. Le monde est complet
    par ailleurs (intérieurs, souterrains, contenu des coffres), choix de l'équipe : il est public. Les deux fichiers
    sont écrits à côté puis renommés, le lien reste valable pendant l'écriture ; prévoir deux fois la taille de
    l'archive sur le disque (≈ 460 Mo pour Tetrago-S3). Pas d'archive avec `--only` (cartes en partie à jour) ni
-   `--no-publish`. Une erreur ici n'empêche ni la publication des cartes ni le relevé. Le site l'affiche sur
-   `/aides#monde` (`components/aides/TelechargementMonde.jsx`), la carte complète par un lien « Monde » à côté de
-   la date (`ui/menu.js`). Les configurations nginx et Apache revalident ce dossier à chaque fois (même nom d'une
+   `--no-publish`, ni avec `--skip-download` si `work/sauvegarde` n'existe pas encore. Une erreur ici n'empêche ni la publication des cartes ni le relevé. Le site l'affiche sur
+   `/aides#monde` (`components/aides/TelechargementMonde.jsx`) ; la carte n'affiche pas de lien. Les configurations nginx et Apache revalident ce dossier à chaque fois (même nom d'une
    génération à l'autre) et autorisent sa lecture depuis le site (`Access-Control-Allow-Origin`).
 5. **Statistiques** : relevé du monde et envoi à Shard-API.
 
@@ -496,7 +499,7 @@ frontières dans l'éditeur rend la mesure fiable.
 | --------------------------------------- | ---------------------------------------------- |
 | `npm run maps:stats`                    | Relevé seul, monde repris par SFTP             |
 | `npm run maps:stats:world -- /chemin`   | Relevé d'une sauvegarde locale (lue sur place) |
-| `npm run maps:stats:local`              | Relevé de `work/world`                         |
+| `npm run maps:stats:local`              | Relevé de `work/sauvegarde`                    |
 | `npm run maps:stats -- --stats-no-send` | Relevé sans envoi                              |
 
 Utilisation directe :

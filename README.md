@@ -99,7 +99,7 @@ Trois sources de monde possibles :
 | ------------------------------------- | --------------------------------------------------------- |
 | Serveur Minestrator (SFTP)            | `npm run maps:generate`                                   |
 | Sauvegarde sur la machine             | `npm run maps:generate:world -- /chemin/de/la/sauvegarde` |
-| Copie déjà téléchargée (`work/world`) | `npm run maps:generate:local`                             |
+| Copie déjà téléchargée (`work/sauvegarde`) | `npm run maps:generate:local`                             |
 
 `--local-world` (ou `MAP_LOCAL_WORLD` dans `.env`) accepte le dossier du monde (celui qui contient `level.dat`) ou celui du serveur (le monde est alors trouvé par `level-name` de `server.properties`). Les fichiers sont repris par lien matériel quand c'est possible, donc sans occuper d'espace disque supplémentaire, et la sauvegarde n'est jamais modifiée. Sur un serveur en cours d'exécution, préférer une sauvegarde arrêtée : les régions peuvent être incomplètes.
 
@@ -120,13 +120,13 @@ La population est le nombre de lits posés dans les chunks dont au moins un bloc
 ```bash
 npm run maps:stats                               # relever sans regénérer les cartes (monde repris par SFTP)
 npm run maps:stats:world -- /chemin/du/monde     # relever une sauvegarde présente sur la machine
-npm run maps:stats:local                         # relever la copie déjà téléchargée (work/world)
+npm run maps:stats:local                         # relever la copie déjà téléchargée (work/sauvegarde)
 npm run maps:generate -- --no-stats              # générer les cartes sans relever
 npm run maps:stats -- --stats-no-send            # relever sans envoyer à l'API (vérification)
 python3 scripts/map-generator/world_stats.py --world "/chemin/du/monde" --json releve.json --no-send
 ```
 
-Le relevé accepte les mêmes sources de monde que la génération (`--local-world`, ou `MAP_LOCAL_WORLD` dans `.env`, s'appliquent aussi à `npm run maps:stats`). Avec `--local-world`, la sauvegarde est lue sur place : rien n'est recopié dans `work/world`. Une sauvegarde incomplète est signalée dans le journal — `entities` manquant donne 0 villageois, `playerdata` manquant donne 0 joueur —, ce qui arrive avec `maps:stats:local` si le dernier téléchargement datait d'avant les statistiques.
+Le relevé accepte les mêmes sources de monde que la génération (`--local-world`, ou `MAP_LOCAL_WORLD` dans `.env`, s'appliquent aussi à `npm run maps:stats`). Avec `--local-world`, la sauvegarde est lue sur place ; sinon, le relevé lit la copie complète `work/sauvegarde`. Une sauvegarde incomplète est signalée dans le journal — `entities` manquant donne 0 villageois, `playerdata` manquant donne 0 joueur —, ce qui arrive avec `maps:stats:local` si `work/sauvegarde` n'a pas encore été téléchargé (anciennes copies : seulement `work/world`).
 
 L'envoi demande `MAP_STATS_API_KEY`, qui doit valoir `platforms.monde.key` dans la configuration de Shard-API. Les seuils (`MAP_STATS_*`) sont décrits dans `.env.example`. Le relevé du monde entier prend un peu plus d'une minute pour 2,6 Go de régions.
 
