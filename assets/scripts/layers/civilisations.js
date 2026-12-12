@@ -4,7 +4,8 @@
  *
  * Limites connues par rapport à l'ancien script PHP, faute d'équivalent
  * dans le nouveau modèle de données (Shard-API/api/db/models.py) :
- *  - `inactif` (civilisation/ville) n'existe plus : toujours considéré actif.
+ *  - `inactif` (civilisation/ville) : une civilisation rendue inactive par la modération (is_inactive) est
+ *    privée d'office, comme ses villes et ses quartiers ; le filtre is_public suffit à la retirer de la carte.
  *  - `parc` (ville/quartier) n'existe plus : toujours considéré à "0".
  * Ajuster ce mapping si ces champs sont réintroduits côté API.
  */
