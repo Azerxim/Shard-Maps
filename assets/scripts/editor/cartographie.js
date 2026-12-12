@@ -101,6 +101,7 @@ function applyCartographieTextStyle(layer, entry) {
   Object.assign(element.style, CartographieTextCss(entry.color, { size: entry.textSize, background: entry.textBackground }));
   // Niveau de zoom du texte : son échelle suit la carte comme sur la carte publiée
   element.dataset.cartoTexteZoom = String(CartographieTextZoom(entry.textZoom));
+  element.dataset.cartoTexteFige = entry.textFixed ? "1" : "0";
   if (cartographieEditor?.map) CartographieTextApplyScale(cartographieEditor.map);
   layer.pm._autoResize?.();
 }
@@ -313,7 +314,29 @@ function buildCartographieTextStyleFields(layer, entry) {
   zoomLigne.append(zoomChoix, zoomActuel);
   zoom.append(zoomLibelle, zoomLigne, zoomAide);
 
-  wrapper.append(fond, taille, zoom);
+  // Figé : le texte est collé à la carte, il garde sa taille par rapport au terrain (il grossit aussi en zoomant)
+  const fige = document.createElement("label");
+  fige.className = "flex flex-row items-center gap-2 cursor-pointer";
+  const figeCase = document.createElement("input");
+  figeCase.type = "checkbox";
+  figeCase.className = "toggle toggle-sm";
+  figeCase.checked = Boolean(entry.textFixed);
+  const figeTexte = document.createElement("span");
+  const afficherFige = () => {
+    figeTexte.textContent = figeCase.checked ? "Figé sur la carte : grossit et rétrécit avec elle" : "Non figé : garde sa taille en zoomant";
+    zoomAide.textContent = figeCase.checked
+      ? "À ce zoom, il a la taille choisie ; il grossit en zoomant et rétrécit en dézoomant, comme le terrain."
+      : "Plus près, il garde sa taille ; plus loin, il rétrécit avec la carte.";
+  };
+  afficherFige();
+  figeCase.addEventListener("change", () => {
+    entry.textFixed = figeCase.checked;
+    afficherFige();
+    appliquer();
+  });
+  fige.append(figeCase, figeTexte);
+
+  wrapper.append(fond, taille, fige, zoom);
   return wrapper;
 }
 
@@ -482,6 +505,8 @@ function registerCartographieLayer(layer, shape, data) {
     textBackground: data.text_background ?? (data.id == null ? false : null),
     // Zoom où le texte a sa taille (vide : 1:1) ; un nouveau texte prend le zoom où il est posé
     textZoom: data.text_zoom ?? (data.id == null && cartographieEditor?.map ? Math.round(cartographieEditor.map.getZoom()) : null),
+    // Figé : même taille à l'écran à tous les zooms
+    textFixed: Boolean(data.text_fixed),
     color: data.color || cartographieDefaultColor(shape),
     // Sans couleur propre : enregistré sans couleur, suit celle de la civilisation
     colorAuto: !data.color && suitCouleurCivilisation(shape),
@@ -737,6 +762,7 @@ async function saveCartographie() {
             text_size: entry.textSize ?? CartographieTextDefaultSize,
             text_background: entry.textBackground !== false,
             text_zoom: CartographieTextZoom(entry.textZoom),
+            text_fixed: Boolean(entry.textFixed),
           }
           : {}),
         // "" : aucune couleur, la carte prend celle de la civilisation

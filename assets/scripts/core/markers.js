@@ -180,18 +180,22 @@ function CartographieTextZoom(zoom) {
   const value = parseInt(zoom, 10);
   return Number.isFinite(value) ? Math.min(CartographieTextZoomMax, Math.max(CartographieTextZoomMin, value)) : CartographieTextReferenceZoom;
 }
-function CartographieTextEchelle(zoom, reference) {
-  return Math.min(1, Math.pow(2, zoom - CartographieTextZoom(reference)));
+// fige : collé à la carte, il grossit aussi en zoomant (comme peint sur le terrain) ; sinon il garde sa taille plus près
+function CartographieTextEchelle(zoom, reference, fige = false) {
+  const echelle = Math.pow(2, zoom - CartographieTextZoom(reference));
+  return fige ? echelle : Math.min(1, echelle);
 }
 // Libellé d'un niveau de zoom : 0 → « 1:1 », -2 → « 1:4 », 2 → « 4:1 »
 function CartographieZoomLabel(zoom) {
   return zoom >= 0 ? `${Math.pow(2, zoom)}:1` : `1:${Math.pow(2, -zoom)}`;
 }
 // Échelle de tous les textes d'une carte ([data-carto-texte-zoom]) pour un zoom donné ; un texte publié
-// ([data-carto-texte-taille]) trop petit est masqué, une zone de texte de l'éditeur jamais
+// ([data-carto-texte-taille]) trop petit est masqué, une zone de texte de l'éditeur jamais. Un texte figé
+// ([data-carto-texte-fige="1"]) est collé à la carte : il garde sa taille par rapport au terrain, en zoomant comme en
+// dézoomant.
 function CartographieTextApplyScale(map, zoom = map.getZoom()) {
   for (const element of map.getContainer().querySelectorAll("[data-carto-texte-zoom]")) {
-    const echelle = CartographieTextEchelle(zoom, element.dataset.cartoTexteZoom);
+    const echelle = CartographieTextEchelle(zoom, element.dataset.cartoTexteZoom, element.dataset.cartoTexteFige === "1");
     element.style.setProperty("--carto-texte-echelle", String(echelle));
     if (element.dataset.cartoTexteTaille) {
       element.style.visibility = Number(element.dataset.cartoTexteTaille) * echelle < CartographieTextMinVisible ? "hidden" : "";
@@ -208,7 +212,7 @@ function CartographieTextScaling(map) {
   CartographieTextApplyScale(map);
 }
 
-// Style d'un texte : style = { size, background, zoom } (champs text_size, text_background, text_zoom de Shard-API).
+// Style d'un texte : style = { size, background, zoom, fixed } (text_size, text_background, text_zoom, text_fixed).
 // background vide (anciens textes) : avec fond sombre, le rendu d'origine ; sans fond : liseré pour rester lisible.
 // Tailles en calc(… * échelle) : le texte suit le zoom (CartographieTextScaling).
 function CartographieTextCss(color, style = {}) {
@@ -229,7 +233,7 @@ function CartographieTextCss(color, style = {}) {
 }
 // Style d'un élément depuis Shard-API (une forme de cartographie)
 function CartographieTextStyleOf(carto) {
-  return { size: carto?.text_size, background: carto?.text_background, zoom: carto?.text_zoom };
+  return { size: carto?.text_size, background: carto?.text_background, zoom: carto?.text_zoom, fixed: carto?.text_fixed };
 }
 function CartographieTextMarker(coords, text, color, options = {}, style = {}) {
   const css = CartographieTextCss(color, style);
@@ -242,7 +246,7 @@ function CartographieTextMarker(coords, text, color, options = {}, style = {}) {
       className: "",
       iconSize: null,
       iconAnchor: [0, 0],
-      html: `<div data-carto-texte-taille="${CartographieTextSize(style.size)}" data-carto-texte-zoom="${CartographieTextZoom(style.zoom)}" style="display:inline-block;white-space:pre;${declarations};">${escapeHtml(text)}</div>`,
+      html: `<div data-carto-texte-taille="${CartographieTextSize(style.size)}" data-carto-texte-zoom="${CartographieTextZoom(style.zoom)}" data-carto-texte-fige="${style.fixed ? 1 : 0}" style="display:inline-block;white-space:pre;${declarations};">${escapeHtml(text)}</div>`,
     }),
   });
   // Ajouté à une carte : la carte suit l'échelle des textes (une seule fois par carte)

@@ -329,7 +329,9 @@ liseré de contraste pour rester lisibles ; taille au choix (Petit 11, Normal 13
 de 8 à 64 px) et **niveau de zoom** (« Taille réelle au zoom », ou « Zoom actuel ») : à ce zoom et plus près, le texte
 a sa taille ; en dézoomant, il rétrécit de moitié à chaque cran avec la carte, et disparaît sous 6 px. Enregistrés dans
 `text_background`, `text_size` et `text_zoom` ; un texte sans réglage (ancien) garde fond, 13 px et le zoom 1:1 (0, un
-bloc par pixel), un nouveau texte part sans fond, au zoom où il est posé. Rendu commun à l'éditeur et à la carte :
+bloc par pixel), un nouveau texte part sans fond, au zoom où il est posé. Un texte **figé** (`text_fixed`, interrupteur
+« Figé ») est collé à la carte : il garde sa taille par rapport au terrain, il grossit donc aussi en zoomant au-delà de
+son niveau de zoom. Rendu commun à l'éditeur et à la carte :
 `CartographieTextCss` et `CartographieTextScaling` (`core/markers.js`).
 
 Les droits sont vérifiés par Shard-API : Fondateur/Admin de la civilisation (ou administrateur) ; pour une guerre,
