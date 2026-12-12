@@ -502,7 +502,7 @@ window.createMap = function () {
             break;
 
           case "Text":
-            CartographieTextMarker(JSON.parse(subdata.coords), subdata.text, subdata.color)
+            CartographieTextMarker(JSON.parse(subdata.coords), subdata.text, subdata.color, {}, subdata.textStyle)
               .addTo(map) // [-z, x]
               .bindPopup(subdata.popup, { className: "customPopup" });
             break;

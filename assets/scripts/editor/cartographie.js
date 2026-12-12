@@ -89,8 +89,17 @@ function suitCouleurCivilisation(shape) {
 
 function applyCartographieColor(layer, entry) {
   if (entry.shape === "Marker") layer.setIcon(CartographieMarkerIcon(entry.color));
-  else if (entry.shape === "Text") layer.pm.getElement().style.color = CartographieTextColor(entry.color);
+  else if (entry.shape === "Text") applyCartographieTextStyle(layer, entry);
   else layer.setStyle({ color: entry.color, fillColor: entry.color });
+}
+
+// Texte : couleur, taille et fond appliqués à la zone de texte de geoman (même rendu que CartographieTextMarker),
+// puis zone redimensionnée à son contenu
+function applyCartographieTextStyle(layer, entry) {
+  const element = layer.pm.getElement?.();
+  if (!element) return;
+  Object.assign(element.style, CartographieTextCss(entry.color, { size: entry.textSize, background: entry.textBackground }));
+  layer.pm._autoResize?.();
 }
 
 function cartographieCoordinates(layer, shape) {
@@ -166,6 +175,93 @@ async function loadCartographieEditorEntity(pathname) {
   return { type, typeId, entity, dimension, cartographies, civilisationColor };
 }
 
+// Réglages d'un texte : fond sombre ou liseré seul, taille (préréglages ou valeur libre en pixels)
+function buildCartographieTextStyleFields(layer, entry) {
+  const wrapper = document.createElement("div");
+  wrapper.className = "flex flex-col gap-2";
+  const appliquer = () => {
+    entry.dirty = true;
+    applyCartographieTextStyle(layer, entry);
+  };
+
+  const fond = document.createElement("label");
+  fond.className = "flex flex-row items-center gap-2 cursor-pointer";
+  const fondCase = document.createElement("input");
+  fondCase.type = "checkbox";
+  fondCase.className = "toggle toggle-sm";
+  fondCase.checked = entry.textBackground !== false;
+  const fondTexte = document.createElement("span");
+  const libelleFond = () => {
+    fondTexte.textContent = fondCase.checked ? "Avec fond sombre" : "Sans fond (liseré pour rester lisible)";
+  };
+  libelleFond();
+  fondCase.addEventListener("change", () => {
+    entry.textBackground = fondCase.checked;
+    libelleFond();
+    appliquer();
+  });
+  fond.append(fondCase, fondTexte);
+
+  const taille = document.createElement("div");
+  taille.className = "flex flex-col gap-1";
+  const tailleLibelle = document.createElement("span");
+  tailleLibelle.textContent = "Taille";
+  const tailleLigne = document.createElement("div");
+  tailleLigne.className = "flex flex-row items-center gap-2";
+  const choix = document.createElement("select");
+  choix.className = "select select-sm";
+  choix.setAttribute("aria-label", "Taille du texte");
+  for (const [nom, valeur] of CartographieTextSizes) {
+    const option = document.createElement("option");
+    option.value = String(valeur);
+    option.textContent = `${nom} (${valeur} px)`;
+    choix.appendChild(option);
+  }
+  const personnalisee = document.createElement("option");
+  personnalisee.value = "";
+  personnalisee.textContent = "Personnalisée";
+  choix.appendChild(personnalisee);
+  const nombre = document.createElement("input");
+  nombre.type = "number";
+  nombre.min = String(CartographieTextSizeMin);
+  nombre.max = String(CartographieTextSizeMax);
+  nombre.step = "1";
+  nombre.className = "input input-sm w-20";
+  nombre.setAttribute("aria-label", "Taille du texte en pixels");
+  const px = document.createElement("span");
+  px.textContent = "px";
+  const afficherTaille = () => {
+    const actuelle = CartographieTextSize(entry.textSize);
+    nombre.value = String(actuelle);
+    choix.value = CartographieTextSizes.some(([, valeur]) => valeur === actuelle) ? String(actuelle) : "";
+  };
+  afficherTaille();
+  choix.addEventListener("change", () => {
+    if (!choix.value) {
+      nombre.focus();
+      return;
+    }
+    entry.textSize = Number(choix.value);
+    afficherTaille();
+    appliquer();
+  });
+  nombre.addEventListener("input", () => {
+    const valeur = parseInt(nombre.value, 10);
+    const valide = valeur >= CartographieTextSizeMin && valeur <= CartographieTextSizeMax;
+    nombre.classList.toggle("input-error", !valide);
+    if (!valide) return;
+    entry.textSize = valeur;
+    choix.value = CartographieTextSizes.some(([, v]) => v === valeur) ? String(valeur) : "";
+    appliquer();
+  });
+  nombre.addEventListener("blur", afficherTaille);
+  tailleLigne.append(choix, nombre, px);
+  taille.append(tailleLibelle, tailleLigne);
+
+  wrapper.append(fond, taille);
+  return wrapper;
+}
+
 // Formulaire de propriétés affiché dans la popup d'une couche éditable
 function buildCartographieForm(layer, entry) {
   const form = document.createElement("div");
@@ -193,6 +289,7 @@ function buildCartographieForm(layer, entry) {
     text.className = "textarea textarea-sm";
     // setText déclenche pm:textchange, qui met à jour entry.text
     addField("Texte", text, "text", (value) => layer.pm.setText(value));
+    form.appendChild(buildCartographieTextStyleFields(layer, entry));
   } else {
     const title = document.createElement("input");
     title.type = "text";
@@ -325,6 +422,9 @@ function registerCartographieLayer(layer, shape, data) {
     title: data.title ?? "",
     description: data.description ?? "",
     text: data.text ?? "",
+    // Texte : taille (vide : normale) et fond (vide : avec fond, rendu des anciens textes ; un nouveau texte est sans fond)
+    textSize: data.text_size ?? null,
+    textBackground: data.text_background ?? (data.id == null ? false : null),
     color: data.color || cartographieDefaultColor(shape),
     // Sans couleur propre : enregistré sans couleur, suit celle de la civilisation
     colorAuto: !data.color && suitCouleurCivilisation(shape),
@@ -368,7 +468,7 @@ function renderCartographieContext(map, json, excludedIds) {
     const coords = JSON.parse(subdata.coords);
     const isText = subdata.type === "Text";
     const layer = isText
-      ? CartographieTextMarker(coords, subdata.text, subdata.color, { pmIgnore: true })
+      ? CartographieTextMarker(coords, subdata.text, subdata.color, { pmIgnore: true }, subdata.textStyle)
       : L.polygon(coords, { color: subdata.color, pmIgnore: true });
     const popup = isText ? subdata.popup : withZoneColor(subdata.popup, subdata.color);
     layer.addTo(map).bindPopup(popup, { className: "customPopup" });
@@ -574,6 +674,9 @@ async function saveCartographie() {
         title: entry.title,
         description: entry.description,
         text: entry.shape === "Text" ? entry.text : null,
+        ...(entry.shape === "Text"
+          ? { text_size: entry.textSize ?? CartographieTextDefaultSize, text_background: entry.textBackground !== false }
+          : {}),
         // "" : aucune couleur, la carte prend celle de la civilisation
         color: entry.colorAuto ? "" : entry.color,
         shape_type: entry.shape,

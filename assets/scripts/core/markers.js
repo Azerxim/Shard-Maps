@@ -138,19 +138,67 @@ function FoireMarkerIcon() {
   });
 }
 // Textes de cartographie en lecture seule (même rendu que la zone de texte
-// de leaflet-geoman utilisée dans l'éditeur)
+// de leaflet-geoman utilisée dans l'éditeur, voir CartographieTextCss)
 var CartographieTextDefaultColor = "#f2f2f2";
+// Taille par défaut (textes enregistrés sans taille) et bornes, comme Shard-API (crud.TEXTE_CARTE_TAILLE_*)
+var CartographieTextDefaultSize = 13;
+var CartographieTextSizeMin = 8;
+var CartographieTextSizeMax = 64;
+// Tailles proposées dans l'éditeur
+var CartographieTextSizes = [
+  ["Petit", 11],
+  ["Normal", 13],
+  ["Grand", 18],
+  ["Très grand", 26],
+  ["Titre", 40],
+];
 function CartographieTextColor(color) {
   return /^#[0-9a-f]{3,8}$/i.test(color || "") ? color : CartographieTextDefaultColor;
 }
-function CartographieTextMarker(coords, text, color, options = {}) {
+function CartographieTextSize(size) {
+  const value = parseInt(size, 10);
+  return Number.isFinite(value) ? Math.min(CartographieTextSizeMax, Math.max(CartographieTextSizeMin, value)) : CartographieTextDefaultSize;
+}
+// Texte clair : liseré sombre autour des lettres ; texte foncé : liseré clair (même seuil YIQ que le site)
+function CartographieTextHalo(color) {
+  const hex = CartographieTextColor(color).slice(1);
+  const full = hex.length === 3 ? hex.split("").map((c) => c + c).join("") : hex.slice(0, 6);
+  const n = parseInt(full, 16);
+  const yiq = (((n >> 16) & 255) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000;
+  return yiq >= 128 ? "rgba(0, 0, 0, 0.85)" : "rgba(255, 255, 255, 0.9)";
+}
+// Style d'un texte : style = { size, background } (champs text_size, text_background de Shard-API).
+// background vide (anciens textes) : avec fond sombre, le rendu d'origine ; sans fond : liseré pour rester lisible.
+function CartographieTextCss(color, style = {}) {
+  const size = CartographieTextSize(style.size);
+  const avecFond = style.background !== false;
+  const halo = CartographieTextHalo(color);
+  return {
+    color: CartographieTextColor(color),
+    fontSize: `${size}px`,
+    lineHeight: `${Math.round(size * 1.3)}px`,
+    backgroundColor: avecFond ? "rgba(0, 0, 0, 0.7)" : "transparent",
+    textShadow: avecFond ? "none" : `0 0 2px ${halo}, 0 0 3px ${halo}, 0 0 1px ${halo}`,
+    fontWeight: avecFond ? "normal" : "600",
+    padding: avecFond ? `${Math.round(size * 0.3)}px ${Math.round(size * 0.55)}px 0 ${Math.round(size * 0.55)}px` : "0",
+  };
+}
+// Style d'un élément depuis Shard-API (une forme de cartographie)
+function CartographieTextStyleOf(carto) {
+  return { size: carto?.text_size, background: carto?.text_background };
+}
+function CartographieTextMarker(coords, text, color, options = {}, style = {}) {
+  const css = CartographieTextCss(color, style);
+  const declarations = Object.entries(css)
+    .map(([key, value]) => `${key.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase())}:${value}`)
+    .join(";");
   return L.marker(coords, {
     ...options,
     icon: L.divIcon({
       className: "",
       iconSize: null,
       iconAnchor: [0, 0],
-      html: `<div style="display:inline-block;white-space:pre;background-color:rgba(0,0,0,0.7);color:${CartographieTextColor(color)};border-radius:3px;padding:4px 7px 0 7px;font-size:13px;line-height:17px;">${escapeHtml(text)}</div>`,
+      html: `<div style="display:inline-block;white-space:pre;border-radius:3px;${declarations};">${escapeHtml(text)}</div>`,
     }),
   });
 }

@@ -324,6 +324,11 @@ stockées au format Leaflet `[-z, x]`, en JSON. Dans les trois premiers modes, u
 changée est enregistré **sans couleur** (`color` vide, mise à `null` par l'API) : il suit la couleur de la
 civilisation. Le bouton « Couleur de la civilisation » de sa popup l'y ramène après un choix manuel.
 
+Un **texte** se règle dans sa popup : avec un fond sombre (le rendu d'origine) ou sans fond, ses lettres cernées d'un
+liseré de contraste pour rester lisibles ; taille au choix (Petit 11, Normal 13, Grand 18, Très grand 26, Titre 40, ou
+de 8 à 64 px). Enregistrés dans `text_background` et `text_size` ; un texte sans réglage (ancien) garde fond et 13 px,
+un nouveau texte part sans fond. Rendu commun à l'éditeur et à la carte : `CartographieTextCss` (`core/markers.js`).
+
 Les droits sont vérifiés par Shard-API : Fondateur/Admin de la civilisation (ou administrateur) ; pour une guerre,
 chefs de camp et modérateurs RP d'une guerre en cours ; pour les éléments destructibles d'une ville, les modérateurs RP
 en plus des dirigeants de la civilisation. Un élément destructible n'a pas de titre par défaut : il se nomme dans sa

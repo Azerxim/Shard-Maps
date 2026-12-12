@@ -118,6 +118,7 @@ async function MarkersCivilisations(world) {
           // Les textes gardent leur couleur claire par défaut, lisible sur la carte
           color: carto.shape_type === "Text" ? carto.color : carto.color || civColor,
           text: carto.text,
+          textStyle: CartographieTextStyleOf(carto),
           popup: popup,
           tooltip: tooltip,
         });
