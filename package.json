@@ -15,6 +15,8 @@
     "maps:stats:local": "bash scripts/map-generator/run.sh --stats-only --skip-download",
     "maps:cron:install": "bash scripts/map-generator/install-cron.sh",
     "maps:cron:remove": "bash scripts/map-generator/install-cron.sh --remove",
+    "css:build": "tailwindcss -i assets/css/tailwind.css -o assets/css/app.css --minify",
+    "css:watch": "tailwindcss -i assets/css/tailwind.css -o assets/css/app.css --watch",
     "dev": "MAPS_ENV=development ./deploy/start-nginx-local.sh",
     "start": "./deploy/start-nginx-local.sh",
     "install:nginx": "sudo bash deploy/install-nginx.sh",
@@ -24,5 +26,10 @@
     "pm2:logs": "pm2 logs Shard-Maps",
     "pm2:delete": "pm2 delete Shard-Maps",
     "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.3",
+    "daisyui": "^5.7.40",
+    "tailwindcss": "^4.3.3"
   }
 }

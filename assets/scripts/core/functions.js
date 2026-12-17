@@ -63,6 +63,44 @@ const escapeHtml = function (value) {
     .replace(/'/g, "&#39;");
 };
 
+// Description Markdown d'une fiche (civilisation, ville, quartier : la même que sur sa page du site) → texte brut
+// raccourci pour une popup. Les images, la mise en forme et les adresses des liens sont retirées.
+const descriptionExtrait = function (markdown, max = 280) {
+  const texte = String(markdown ?? "")
+    .replace(/<[^>]*>/g, " ") // balises HTML
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ") // images
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1") // liens : leur texte seul
+    .replace(/^\s{0,3}(#{1,6}|>+|[-*+]|\d+[.)])\s+/gm, "") // titres, citations, listes
+    .replace(/^\s*([-*_]\s*){3,}$/gm, " ") // séparateurs
+    .replace(/(\*\*|__|\*|_|~~|`+)/g, "") // gras, italique, barré, code
+    .replace(/\s+/g, " ")
+    .trim();
+  if (texte.length <= max) return texte;
+  const coupe = texte.slice(0, max);
+  const espace = coupe.lastIndexOf(" ");
+  return `${(espace > max * 0.6 ? coupe.slice(0, espace) : coupe).replace(/[\s.,;:!?-]+$/, "")}…`;
+};
+
+// Bloc HTML de la description d'une fiche dans une popup (vide sans description), avec un lien vers la fiche
+// quand le texte a été raccourci
+const descriptionPopup = function (markdown, lien) {
+  const extrait = descriptionExtrait(markdown);
+  if (!extrait) return "";
+  const suite = extrait.endsWith("…") && lien
+    ? ` <a href="${escapeHtml(lien)}" class="link link-secondary">Lire la suite</a>`
+    : "";
+  return `<p class="text-sm opacity-80 whitespace-normal break-words" style="max-width: 18rem;">${escapeHtml(extrait)}${suite}</p>`;
+};
+
+// Bloc HTML de l'introduction d'une ville (texte brut, 500 caractères au plus, saisi sur le site), entière, avec un lien
+// vers la fiche pour lire la description complète
+const introductionPopup = function (introduction, lien) {
+  const texte = String(introduction ?? "").trim();
+  if (!texte) return "";
+  const suite = lien ? ` <a href="${escapeHtml(lien)}" class="link link-secondary">Lire la suite</a>` : "";
+  return `<p class="text-sm opacity-80 whitespace-pre-line break-words" style="max-width: 18rem;">${escapeHtml(texte)}${suite}</p>`;
+};
+
 // Ajoute le code couleur de la zone en tête de sa popup
 const withZoneColor = function (popup, color) {
   if (!color) return popup;

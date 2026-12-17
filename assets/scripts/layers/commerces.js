@@ -115,6 +115,11 @@ async function MarkersCommerces(world) {
         icon: magasin.is_siege ? SiegeIcon : ShopIcon,
         popup: popup,
         tooltip: tooltip,
+        // Recherche « Aller à… » (pages/map.js) : le magasin, et le commerce mène à son siège ou à l'un de ses magasins
+        recherche: [
+          { titre: magasin.title, type: magasin.is_siege ? "Siège" : "Magasin", detail: commerce.title },
+          { titre: commerce.title, type: "Commerce", priorite: magasin.is_siege ? 1 : 0 },
+        ],
       });
     }
   }
@@ -176,6 +181,7 @@ async function MarkersCommerces(world) {
       icon: ZoneCommercialeMarkerIcon(color),
       popup: popup,
       tooltip: tooltip,
+      recherche: zone.title ? [{ titre: zone.title, type: "Zone commerciale", detail: ville?.title }] : [],
     });
   }
 
@@ -202,6 +208,7 @@ async function MarkersCommerces(world) {
       icon: FoireMarkerIcon(),
       popup: popup,
       tooltip: `<b class="">Foire : ${escapeHtml(foire.title)}</b>`,
+      recherche: [{ titre: foire.title, type: "Foire", detail: ville?.title }],
     });
   }
 

@@ -4,11 +4,11 @@
 
 Application de cartographie interactive du serveur **Tetrago**, basée sur [MinedMap](https://github.com/nightkynight/MinedMap) et [Leaflet](https://leafletjs.com/). Permet de consulter les cartes du monde (surface, Nether, etc.), d'afficher des marqueurs (civilisations, commerces, alliances, religions) et d'éditer ces données via un éditeur intégré.
 
-Application statique (HTML/CSS/JS vanilla), sans étape de build, servie via nginx.
+Application statique (HTML/CSS/JS vanilla), servie via nginx. Seule la feuille de style est générée (`npm run css:build`, voir plus bas) ; le résultat est versionné.
 
 ## Fonctionnalités
 
-- **Visualiseur de carte** ([index.html](index.html)) : navigation sur les cartes générées par MinedMap, sélection de la carte (Tetrago, Nether surface, Nether toit…) et du thème (clair/sombre).
+- **Visualiseur de carte** ([index.html](index.html)) : navigation sur les cartes générées par MinedMap, sélection de la carte (Tetrago, Nether surface, Nether toit…) et du thème (clair/sombre), recherche « Aller à… » (lieu ou coordonnées) et règle de mesure (distance et temps de trajet RP).
 - **Éditeur** ([editor.html](editor.html)) : édition des marqueurs sur la carte (civilisations, commerces, alliances, religions).
 - **Embed** ([embed.html](embed.html) / [embedfull.html](embedfull.html)) : versions intégrables (iframe) de la carte, pour affichage externe.
 - **Choix d'une position** ([locate.html](locate.html)) : vue intégrée par les formulaires de ShardUI-2, qui renvoie les coordonnées cliquées au site par `postMessage`.
@@ -21,7 +21,7 @@ Les données (civilisations, commerces, alliances, religions, guerres) viennent 
 - HTML / CSS / JavaScript vanilla
 - [Leaflet](https://leafletjs.com/) + plugins (`leaflet-geoman` pour le dessin, `leaflet.awesome-markers` et `leaflet.icon-material` pour les marqueurs)
 - [MinedMap](assets/scripts/pages/map.js) pour l'affichage des cartes générées à partir du monde Minecraft
-- [Tailwind CSS](https://tailwindcss.com/) + [DaisyUI](https://daisyui.com/), SweetAlert et la police Material Icons, **copiés dans [assets/vendor](assets/vendor)** : aucune dépendance n'est chargée depuis un CDN tiers au moment de l'affichage
+- [Tailwind CSS](https://tailwindcss.com/) + [DaisyUI](https://daisyui.com/), **compilés dans [assets/css/app.css](assets/css/app.css)** à partir de [assets/css/tailwind.css](assets/css/tailwind.css) ; SweetAlert et la police Material Icons copiés dans [assets/vendor](assets/vendor) : aucune dépendance n'est chargée depuis un CDN tiers au moment de l'affichage
 - [Font Awesome](https://fontawesome.com/) pour les icônes
 - nginx pour servir le site
 
@@ -37,6 +37,8 @@ Les données (civilisations, commerces, alliances, religions, guerres) viennent 
 
 ```bash
 npm run init     # rend les scripts exécutables
+npm install      # Tailwind et DaisyUI, seulement pour regénérer la feuille de style
+npm run css:build  # regénère assets/css/app.css après un ajout de classe (css:watch pour suivre les changements)
 npm run dev      # MAPS_ENV=development ./deploy/start-nginx-local.sh
 npm run start    # même chose sans le mode développement
 ```
@@ -143,20 +145,20 @@ Shard-Maps/
 ├── error.html            # Page d'erreur
 ├── options.json          # Onglets du menu et boutons externes
 ├── assets/
-│   ├── css/              # minedmap.css, themes.css
+│   ├── css/              # minedmap.css, themes.css ; tailwind.css → app.css (générée)
 │   ├── data/             # Cartes générées (non versionné)
 │   ├── data_exemple/     # Jeux d'exemple par monde
 │   ├── fontawesome/      # Icônes
 │   ├── leaflet/          # Leaflet et ses greffons
 │   ├── images/           # Logos et fonds
-│   ├── vendor/           # Tailwind, DaisyUI, SweetAlert, police Material Icons
+│   ├── vendor/           # SweetAlert, police Material Icons
 │   └── scripts/
 │       ├── core/         # Socle : env.js (généré), functions.js, shard-api.js, markers.js
 │       ├── layers/       # Un calque de données par domaine : civilisations, commerces,
 │       │                 #   alliances, religions, guerres
 │       ├── pages/        # Un point d'entrée par page : map, embed, locate, editor
 │       ├── editor/       # cartographie.js : dessin des formes et enregistrement
-│       └── ui/           # menu.js : menu, thème clair/sombre, choix de la carte
+│       └── ui/           # menu.js (menu, thème, choix de la carte), legende.js, outils.js (recherche, règle)
 ├── deploy/
 │   ├── nginx.conf              # Modèle ({{PORT}}, {{ROOT_PATH}})
 │   ├── start-nginx-local.sh    # Lancement local, sans sudo

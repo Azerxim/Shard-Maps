@@ -84,6 +84,11 @@ async function MarkersCivilisations(world) {
     let villes = data.villes;
     // Couleur de la civilisation : celle de ses marqueurs, villes et quartiers qui n'ont pas de couleur propre
     const civColor = CivilisationColor(civilisation);
+    const civUrl = `${UI_BASE_URL}/civilisation/${civilisation.id}`;
+    // Description de la fiche (celle de la page du site), reprise dans les popups de la civilisation
+    const civDescription = descriptionPopup(civilisation.description, civUrl);
+    // Recherche « Aller à… » (pages/map.js) : la civilisation mène à sa capitale, à défaut à l'un de ses tracés
+    const civRecherche = { titre: civilisation.title, type: "Civilisation" };
 
     // Marqueurs (et éventuels polygones) de la civilisation
     civ_carto.forEach((carto) => {
@@ -93,9 +98,9 @@ async function MarkersCivilisations(world) {
               <span>Civilisation:</span>
               <span>${escapeHtml(civilisation.title)}</span>
             </div>
+            ${civDescription}
             ${carto.title ? `<b>${escapeHtml(carto.title)}</b>` : ""}
-            ${carto.description ? `<span>${escapeHtml(carto.description)}</span>` : ""}
-            <a href="${UI_BASE_URL}/civilisation/${civilisation.id}" class="btn btn-secondary btn-sm" style="color: white;">Voir la civilisation</a>
+            <a href="${civUrl}" class="btn btn-secondary btn-sm" style="color: white;">Voir la civilisation</a>
           </div>`;
       tooltip = `<b class="">${escapeHtml(civilisation.title)}${carto.title ? " - " + escapeHtml(carto.title) : ""}</b>`;
 
@@ -108,6 +113,7 @@ async function MarkersCivilisations(world) {
           icon: CartographieMarkerIcon(carto.color || civColor),
           popup: popup,
           tooltip: tooltip,
+          recherche: [{ ...civRecherche, priorite: 1 }],
         });
       } else {
         polygons.push({
@@ -121,6 +127,7 @@ async function MarkersCivilisations(world) {
           textStyle: CartographieTextStyleOf(carto),
           popup: popup,
           tooltip: tooltip,
+          recherche: [{ ...civRecherche, priorite: 0 }],
         });
       }
     });
@@ -129,6 +136,11 @@ async function MarkersCivilisations(world) {
     for (let ville in villes) {
       let subdata = villes[ville];
       if (!datas.dimension || subdata.dimension_id !== datas.dimension.id) continue;
+      const villeUrl = `${UI_BASE_URL}/civilisation/${civilisation.id}/ville/${subdata.id}`;
+      // Introduction de la ville (saisie dans sa fenêtre « Modifier » sur le site), à défaut un extrait de sa description
+      const villeDescription = subdata.introduction
+        ? introductionPopup(subdata.introduction, villeUrl)
+        : descriptionPopup(subdata.description, villeUrl);
       popup = `
       <div class="flex flex-col gap-2">
         <div class="flex flex-row gap-2">
@@ -138,9 +150,10 @@ async function MarkersCivilisations(world) {
         <div class="flex flex-row gap-2">
           <span>Ville:</span>
           <span>${escapeHtml(subdata.title)}</span>
-        </div>${habitantsLine(datas.habitants.villes[subdata.id])}
-        <a href="${UI_BASE_URL}/civilisation/${civilisation.id}/ville/${subdata.id}" class="btn btn-secondary btn-sm" style="color: white;">Voir la ville</a>
-        <a href="${UI_BASE_URL}/civilisation/${civilisation.id}" class="btn btn-secondary btn-sm" style="color: white;">Voir la civilisation</a>
+        </div>
+        ${villeDescription}${habitantsLine(datas.habitants.villes[subdata.id])}
+        <a href="${villeUrl}" class="btn btn-secondary btn-sm" style="color: white;">Voir la ville</a>
+        <a href="${civUrl}" class="btn btn-secondary btn-sm" style="color: white;">Voir la civilisation</a>
       </div>`;
       tooltip = `<b class="">${escapeHtml(civilisation.title)} - ${escapeHtml(subdata.title)}</b>`;
       if (subdata.is_capital == "1") {
@@ -159,6 +172,10 @@ async function MarkersCivilisations(world) {
         icon: icon,
         popup: popup,
         tooltip: tooltip,
+        recherche: [
+          { titre: subdata.title, type: subdata.is_capital == "1" ? "Capitale" : "Ville", detail: civilisation.title },
+          ...(subdata.is_capital == "1" ? [{ ...civRecherche, priorite: 2 }] : []),
+        ],
       });
 
       // Frontières Ville
@@ -172,10 +189,11 @@ async function MarkersCivilisations(world) {
               <span>Ville:</span>
               <span>${escapeHtml(subdata.title)}</span>
             </div>
+            ${villeDescription}
             ${polygon.title && polygon.title !== subdata.title ? `<b>${escapeHtml(polygon.title)}</b>` : ""}
-            ${polygon.description ? `<span>${escapeHtml(polygon.description)}</span>` : ""}${habitantsLine(datas.habitants.villes[subdata.id])}
-            <a href="${UI_BASE_URL}/civilisation/${civilisation.id}/ville/${subdata.id}" class="btn btn-secondary btn-sm" style="color: white;">Voir la ville</a>
-            <a href="${UI_BASE_URL}/civilisation/${civilisation.id}" class="btn btn-secondary btn-sm" style="color: white;">Voir la civilisation</a>
+${habitantsLine(datas.habitants.villes[subdata.id])}
+            <a href="${villeUrl}" class="btn btn-secondary btn-sm" style="color: white;">Voir la ville</a>
+            <a href="${civUrl}" class="btn btn-secondary btn-sm" style="color: white;">Voir la civilisation</a>
           </div>`;
         tooltip = ``;
         polygons.push({
@@ -204,9 +222,10 @@ async function MarkersCivilisations(world) {
             <div class="flex flex-row gap-2">
               <span>Quartier:</span>
               <b>${escapeHtml(quartier.title)}</b>
-            </div>${habitantsLine(datas.habitants.quartiers[quartier.id])}
+            </div>
+            ${descriptionPopup(quartier.description, `${UI_BASE_URL}/quartier/${quartier.id}`)}${habitantsLine(datas.habitants.quartiers[quartier.id])}
             <a href="${UI_BASE_URL}/quartier/${quartier.id}" class="btn btn-secondary btn-sm" style="color: white;">Voir le quartier</a>
-            <a href="${UI_BASE_URL}/civilisation/${civilisation.id}/ville/${subdata.id}" class="btn btn-secondary btn-sm" style="color: white;">Voir la ville</a>
+            <a href="${villeUrl}" class="btn btn-secondary btn-sm" style="color: white;">Voir la ville</a>
           </div>`;
 
         if (quartier.x != null && quartier.z != null) {
@@ -217,6 +236,7 @@ async function MarkersCivilisations(world) {
             icon: QuartierIcon,
             popup: quartierPopup,
             tooltip: `<b class="">${escapeHtml(subdata.title)} - ${escapeHtml(quartier.title)}</b>`,
+            recherche: [{ titre: quartier.title, type: "Quartier", detail: subdata.title }],
           });
         }
 

@@ -358,14 +358,16 @@ async function loadSigns(signLayer) {
   }
 }
 
-// Dessine les polygones et marqueurs d'un calque (layers/*.js) sur la carte ou dans un groupe de calques
+// Dessine les polygones et marqueurs d'un calque (layers/*.js) sur la carte ou dans un groupe de calques. Les lieux
+// d'un élément (`recherche`) sont inscrits pour la recherche « Aller à… » (ui/outils.js)
 function drawJson(json, target) {
-  let subdata;
+  let subdata, layer;
   for (let one in json.polygons) {
     subdata = json.polygons[one];
+    layer = null;
     switch (subdata.type) {
       case "Circle":
-        L.circle(JSON.parse(subdata.coords)[0], {
+        layer = L.circle(JSON.parse(subdata.coords)[0], {
           color: subdata.color,
           fillColor: subdata.color,
           fillOpacity: 0.2,
@@ -378,34 +380,36 @@ function drawJson(json, target) {
       case "Rectangle":
       case "Polygon":
       case "Line":
-        L.polygon(JSON.parse(subdata.coords), { color: subdata.color, ...subdata.style })
+        layer = L.polygon(JSON.parse(subdata.coords), { color: subdata.color, ...subdata.style })
           .addTo(target)
           .bindPopup(withZoneColor(subdata.popup, subdata.color), { className: "customPopup" });
         break;
 
       case "Markers":
-        L.marker(JSON.parse(subdata.coords), { icon: subdata.icon })
+        layer = L.marker(JSON.parse(subdata.coords), { icon: subdata.icon })
           .addTo(target) // [-z, x]
           .bindTooltip("", { className: "bg-base-100" })
           .bindPopup(subdata.popup, { className: "customPopup" });
         break;
 
       case "Text":
-        CartographieTextMarker(JSON.parse(subdata.coords), subdata.text, subdata.color, {}, subdata.textStyle)
+        layer = CartographieTextMarker(JSON.parse(subdata.coords), subdata.text, subdata.color, {}, subdata.textStyle)
           .addTo(target) // [-z, x]
           .bindPopup(subdata.popup, { className: "customPopup" });
         break;
     }
+    if (layer && subdata.recherche && typeof rechercheInscrire === "function") rechercheInscrire(subdata.recherche, layer, target);
   }
 
   for (let one in json.markers) {
     subdata = json.markers[one];
     switch (subdata.type) {
       case "Markers":
-        L.marker(JSON.parse(subdata.coords), { icon: subdata.icon })
+        layer = L.marker(JSON.parse(subdata.coords), { icon: subdata.icon })
           .addTo(target) // [-z, x]
           .bindTooltip(subdata.tooltip, { className: "bg-base-100" })
           .bindPopup(subdata.popup, { className: "customPopup" });
+        if (subdata.recherche && typeof rechercheInscrire === "function") rechercheInscrire(subdata.recherche, layer, target);
         break;
     }
   }
@@ -538,6 +542,12 @@ window.createMap = function () {
     highlightLayerControl();
 
     if (json) drawJson(json, map);
+
+    // Outils (ui/outils.js) : recherche « Aller à… » tout en haut à gauche, règle de mesure sous le zoom
+    const recherche = new RechercheControl().addTo(map);
+    const coin = recherche.getContainer().parentNode;
+    coin.insertBefore(recherche.getContainer(), coin.firstChild);
+    new MesureControl({ nether: String(pathname.data).startsWith("nether") }).addTo(map);
 
     map.on("mousemove", function (e) {
       coordControl.update(Math.round(e.latlng.lng), Math.round(-e.latlng.lat));

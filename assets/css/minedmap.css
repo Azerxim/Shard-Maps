@@ -100,3 +100,44 @@ div.menu-date {
 span.menu-date {
     font-size: 12px;
 }
+
+/* Outils de la carte (ui/outils.js) : recherche « Aller à… » et règle de mesure */
+.carte-recherche {
+    width: 16rem;
+    max-width: calc(100vw - 4rem);
+    padding: 0.25rem;
+}
+
+/* Sous la date de la carte (div.menu-date), posée en haut à gauche */
+.leaflet-top.leaflet-left .leaflet-control.carte-recherche {
+    margin-top: 26px;
+}
+
+/* Les résultats gardent la couleur du thème, pas celle des liens de Leaflet */
+.leaflet-container .carte-recherche a {
+    color: inherit;
+}
+
+.carte-recherche input[type="search"] {
+    min-width: 0;
+}
+
+.leaflet-bar a.carte-outil {
+    color: var(--color-base-content, #17131f);
+}
+
+.leaflet-bar a.carte-outil.carte-outil-actif {
+    background: var(--color-primary, #e3a82b);
+    color: var(--color-primary-content, #1f1400);
+}
+
+/* Pendant une mesure, les clics passent à travers les marqueurs et les zones pour poser les points */
+.mesure-active,
+.mesure-active .leaflet-interactive {
+    cursor: crosshair !important;
+}
+
+.mesure-active .leaflet-marker-icon,
+.mesure-active .leaflet-interactive {
+    pointer-events: none !important;
+}

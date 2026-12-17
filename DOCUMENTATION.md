@@ -26,10 +26,10 @@ Version actuelle : `2.0.10` (voir `package.json`).
 
 | Élément    | Choix                                                                                                   |
 | ---------- | ------------------------------------------------------------------------------------------------------- |
-| Pages      | HTML, CSS et JavaScript sans étape de build                                                             |
+| Pages      | HTML, CSS et JavaScript ; seule la feuille de style est générée (`npm run css:build`)                   |
 | Carte      | Leaflet (`L.CRS.Simple`) + plugins `leaflet-geoman`, `leaflet.awesome-markers`, `leaflet.icon-material` |
 | Tuiles     | MinedMap 2.2.0 (et MinedMap 1.19 pour la surface du Nether)                                             |
-| Style      | Tailwind CSS 4 + DaisyUI, FontAwesome — tous servis depuis `assets/`                                    |
+| Style      | Tailwind CSS 4 + DaisyUI compilés dans `assets/css/app.css`, FontAwesome — tous servis depuis `assets/` |
 | Serveur    | nginx (fichiers statiques et réécriture d'adresses)                                                     |
 | Générateur | Python 3 (`paramiko` pour le SFTP), bash, cron                                                          |
 | Données    | Shard-API (lecture publique, écriture avec le jeton du site)                                            |
@@ -60,6 +60,8 @@ npm run dev             # nginx local sur le port 3005, avec .env.development
 | `npm run start`                                                              | `./deploy/start-nginx-local.sh` : `.env` seul                                         |
 | `npm run install:nginx`                                                      | `sudo bash deploy/install-nginx.sh` : installation système                            |
 | `npm run pm2:start` / `pm2:stop` / `pm2:restart` / `pm2:logs` / `pm2:delete` | Processus pm2 `Shard-Maps`                                                            |
+| `npm run css:build`                                                          | Regénère `assets/css/app.css` (Tailwind + DaisyUI, minifiée) : voir ci-dessous        |
+| `npm run css:watch`                                                          | La même chose à chaque modification d'une page ou d'un script                         |
 | `npm run maps:*`                                                             | Générateur et statistiques (voir plus bas)                                            |
 
 `deploy/start-nginx-local.sh`, sans droits administrateur :
@@ -71,6 +73,21 @@ npm run dev             # nginx local sur le port 3005, avec .env.development
 5. lance nginx sur `0.0.0.0:3005`.
 
 Le port est fixé dans le script (`PORT=3005`) ; il doit correspondre à `VITE_MAPS_BASE_URL` de ShardUI-2.
+
+### Feuille de style
+
+Les pages chargent `assets/css/app.css`, générée par le CLI de Tailwind 4 avec DaisyUI 5 (`devDependencies` de
+`package.json`, `npm install` une fois) à partir de `assets/css/tailwind.css`. Tailwind n'y garde que les classes
+trouvées dans les pages HTML, `assets/scripts/` et `options.json` (environ 85 Ko au lieu de 1,4 Mo pour l'ancien
+couple `tailwind-browser.js` + `daisyui.css` compilé dans le navigateur). `app.css` est versionnée : le serveur n'a
+besoin ni de Node ni de `npm install`.
+
+- **Après avoir ajouté une classe Tailwind ou DaisyUI** dans une page ou un script : `npm run css:build`, puis
+  committer `app.css` avec le changement. Sans cela, la classe n'a aucun effet.
+- Une classe doit être écrite en entier dans le code (`"btn-error"`), jamais assemblée par morceaux
+  (`"btn-" + couleur`) : Tailwind ne la trouverait pas.
+- Seuls les thèmes DaisyUI `light` et `dark` sont compilés ; les couleurs de la charte restent dans
+  `assets/css/themes.css`, chargée après `app.css`.
 
 ## Configuration
 
@@ -184,12 +201,12 @@ Shard-Maps/
 │   └── NGINX-SETUP.md             # Commandes de service et dépannage
 ├── .env.example                   # Variables
 ├── assets/
-│   ├── css/                       # minedmap.css, themes.css
+│   ├── css/                       # minedmap.css, themes.css ; tailwind.css (source) → app.css (générée)
 │   ├── data/                      # Cartes générées (non versionné)
 │   ├── data_exemple/              # Jeux d'exemple par monde
 │   ├── fontawesome/, images/, leaflet/
-│   ├── vendor/                    # Copies locales : Tailwind, DaisyUI, SweetAlert,
-│   │                              #   police Material Icons (utilisée par L.IconMaterial)
+│   ├── vendor/                    # Copies locales : SweetAlert, police Material Icons
+│   │                              #   (utilisée par L.IconMaterial)
 │   └── scripts/
 │       ├── core/                  # Socle chargé par toutes les pages
 │       │   ├── env.js             # Généré (adresses de l'API et du site)
@@ -213,6 +230,7 @@ Shard-Maps/
 │       │   └── cartographie.js    # Édition des formes et enregistrement
 │       └── ui/
 │           ├── legende.js         # Légende des vues de la carte complète
+│           ├── outils.js          # Recherche « Aller à… » et règle de mesure (carte complète)
 │           └── menu.js            # Menu, thème clair/sombre, choix de la carte
 ├── scripts/map-generator/
 │   ├── run.sh                     # Lanceur (venv, verrou, journaux)
@@ -244,7 +262,7 @@ Les pages HTML restent à la racine du projet : nginx sert ce dossier et y réé
   depuis un CDN : la carte doit s'afficher sans dépendre d'un service extérieur. Cela vaut aussi pour les polices :
   la police Material Icons, dont `L.IconMaterial` a besoin pour le marqueur du spawn et les icônes de `markers.js`,
   est servie depuis `assets/vendor/`.
-- **Pas de build ni de modules** : les scripts se chargent par `<script src>` dans l'ordre et exposent des
+- **Pas de build pour les scripts ni de modules** (seule la feuille de style est générée) : les scripts se chargent par `<script src>` dans l'ordre et exposent des
   fonctions globales. Un nouveau calque s'ajoute dans `layers/` puis dans la balise `<script>` des pages
   concernées, et son onglet dans `options.json`.
 
@@ -265,6 +283,30 @@ carte affichée. Les liens des popups pointent vers `UI_BASE_URL`.
 Alliances, Religions, Guerres) affiche une légende en haut à droite, sous le sélecteur de calques, repliée par
 défaut (un clic sur « Légende » l'ouvre). Ses symboles sont dessinés à partir des vraies icônes des marqueurs. Les cartes
 intégrées (`embed`, `embedfull`), `locate` et l'éditeur n'en ont pas.
+
+**Descriptions des fiches** : les popups d'une ville affichent son **introduction** (`introduction` de l'API, quelques
+phrases en texte brut saisies dans la fenêtre « Modifier » de la ville sur le site, `introductionPopup`), suivie d'un
+lien « Lire la suite » vers sa fiche. Sans introduction, comme pour une civilisation et un quartier, la popup reprend
+la description de la fiche (`description`, en Markdown, celle qu'affiche sa page), en texte brut raccourci à 280
+caractères (`descriptionPopup`, `core/functions.js`). Les tracés d'une civilisation ou d'une ville n'ont plus de
+description propre sur la carte : dans l'éditeur, leur champ « Introduction » est celle de la fiche (`description` de
+la civilisation, `introduction` de la ville), commune à tous ses tracés et enregistrée sur la fiche avec « Save ». Les
+quartiers, les guerres et les autres tracés gardent leur champ « Description ».
+
+**Recherche « Aller à… »** (`ui/outils.js`, carte complète seulement) : un champ en haut à gauche cherche, sans tenir
+compte des accents, parmi les civilisations, villes, quartiers, magasins, commerces, zones commerciales et foires
+affichés, ou lit des coordonnées (`120 -340`, `x=120 z=-340`, ou `X Y Z` copiés de F3). Le choix centre la carte (au
+moins à l'échelle 1:1) et ouvre la popup du lieu ; des coordonnées posent un repère. Chaque élément d'un calque peut
+porter `recherche: [{ titre, type, detail, priorite }]`, que `drawJson` (`pages/map.js`) inscrit : pour un même lieu,
+l'élément de plus haute priorité l'emporte (une civilisation mène à sa capitale, un commerce à son siège). Dans la
+vue unifiée, un lieu d'un thème masqué réaffiche ce thème.
+
+**Règle de mesure** (`ui/outils.js`, bouton règle sous le zoom) : deux clics donnent la distance en blocs et le
+temps de trajet à pied et à cheval, réel et RP, avec les règles de l'outil « Distance et temps de trajet » du site
+(ShardUI-2 `config/aides.js` : 1 bloc = 10 m dans le récit, un jour Minecraft = un jour RP ; valeurs recopiées en
+tête de `outils.js`, à garder identiques). Sur les cartes du Nether, l'équivalent à la surface (× 8) s'y ajoute. Un
+troisième clic commence une nouvelle mesure ; Échap ou le bouton la quittent. Pendant la mesure, les clics traversent
+marqueurs et zones.
 
 **Vue unifiée** (`layers/unifier.js`, `{dimension}-unifier`, lien « Carte » du site) : les calques Civilisations
 et Commerces réunis, chacun dans un calque Leaflet qu'on coche ou décoche dans le sélecteur de calques. Les guerres
@@ -573,15 +615,14 @@ Les cinq constats relevés lors de la rédaction de ce document ont été trait�
 | Restes de l'ancienne API PHP : PHP-FPM installé, routes `/api/get/<nom>` réécrites vers un fichier absent, fonction morte `oldMarkersCommerces` | PHP-FPM retiré de `deploy/install-nginx.sh`, bloc `/api` retiré de `deploy/nginx.conf`, fonction supprimée de `layers/commerces.js`. Plus aucune trace de PHP dans le code                                                |
 | `README.md` et `NGINX-SETUP.md` périmés (API PHP, `embedplus.html`, port 8080, argument de port)                                                | Les deux réécrits pour l'état actuel, `NGINX-SETUP.md` déplacé dans `deploy/`                                                                                                                                             |
 | `start-nginx-local.sh` tuait (`kill -9`) tout processus écoutant sur le port                                                                    | Le script n'arrête que sa propre instance (PID de `$NGINX_TEMP/pid/nginx.pid`, par `nginx -s quit`). Face à un processus inconnu, il le nomme et s'arrête — voir [Déploiement](#avec-le-script-local-production-actuelle) |
-| Tailwind et SweetAlert chargés depuis des CDN tiers (`jsdelivr`, `common.olemiss.edu`, Google Fonts)                                            | Copiés dans `assets/vendor/` : Tailwind 4.3.3, DaisyUI 5.7.40, SweetAlert, et la police Material Icons (`material-icons.css` + `material-icons.woff2`). Plus aucune requête vers un tiers à l'affichage                   |
+| Tailwind et SweetAlert chargés depuis des CDN tiers (`jsdelivr`, `common.olemiss.edu`, Google Fonts)                                            | SweetAlert et la police Material Icons (`material-icons.css` + `material-icons.woff2`) copiés dans `assets/vendor/` ; Tailwind et DaisyUI compilés dans `assets/css/app.css` (voir ci-dessous)                         |
 | Calque Alliances désactivé alors que son onglet est affiché                                                                                     | Activé sur `index.html` ; l'absence des autres calques dans `editor.html` est volontaire et documentée — voir [Calques de données](#calques-de-données)                                                                   |
 
-Restent ouverts, sans urgence :
+Tailwind était compilé dans le navigateur (`tailwind-browser.js`, 282 Ko) à partir de la source complète de DaisyUI
+(`daisyui.css`, 1,1 Mo). Depuis la version 2.2, une étape de build produit `assets/css/app.css` (environ 85 Ko) :
+voir [Feuille de style](#feuille-de-style). Tailwind et DaisyUI sont désormais suivis par `npm`.
 
-- **Tailwind est compilé dans le navigateur** (`assets/vendor/tailwind-browser.js`, 282 Ko) : c'est un outil de
-  développement utilisé en production. Une étape de build produirait une feuille de style bien plus légère, au prix
-  d'un outillage que ce dépôt n'a pas.
-- **`assets/vendor/daisyui.css` pèse 1,1 Mo** : c'est la source complète de DaisyUI, que Tailwind trie au
-  chargement. Même remède que ci-dessus.
-- **Les copies de `assets/vendor/` ne sont pas suivies par un gestionnaire de dépendances** : une mise à jour
-  demande de retélécharger les fichiers à la main.
+Reste ouvert, sans urgence :
+
+- **Les copies de `assets/vendor/` (SweetAlert, Material Icons) ne sont pas suivies par un gestionnaire de
+  dépendances** : une mise à jour demande de retélécharger les fichiers à la main.

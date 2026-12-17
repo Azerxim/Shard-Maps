@@ -58,6 +58,45 @@ const CARTOGRAPHIE_EDITOR_MODES = {
 
 let cartographieEditor = null;
 
+// Introduction de l'entité éditée, à la place de la description propre à chaque tracé : celle de la fiche sur le site,
+// partagée par tous ses tracés et affichée dans les popups de la carte. Civilisation : son champ `description` (texte
+// court de sa fiche, section « Introduction ») ; ville : son champ `introduction` (500 caractères au plus).
+const CARTOGRAPHIE_INTRODUCTIONS = {
+  civilisation: { champ: "description", label: "Introduction de la civilisation", maxLength: null },
+  ville: { champ: "introduction", label: "Introduction de la ville", maxLength: 500 },
+};
+
+// { valeur, enregistree } pour une civilisation ou une ville, sinon null
+function cartographieIntroduction(type, entity) {
+  const config = CARTOGRAPHIE_INTRODUCTIONS[type];
+  if (!config) return null;
+  const valeur = entity[config.champ] ?? "";
+  return { ...config, valeur, enregistree: valeur };
+}
+
+function introductionModifiee() {
+  const intro = cartographieEditor?.introduction;
+  return Boolean(intro) && intro.valeur.trim() !== String(intro.enregistree).trim();
+}
+
+// Enregistre l'introduction sur la fiche (les routes de mise à jour attendent la fiche entière : elle est renvoyée telle
+// qu'elle a été lue, seule l'introduction change)
+async function enregistrerIntroduction() {
+  const { type, typeId, entity, introduction } = cartographieEditor;
+  const valeur = introduction.valeur.trim();
+  if (type === "civilisation") {
+    const { title, date_founded, gouvernement_id, color, icon, is_public, is_civilisation_dirigeante, dirigeante_civilisation_id } = entity;
+    await shardApiRequest("PUT", `/civilisations/update/${typeId}`, {
+      title, description: valeur, date_founded, gouvernement_id, color, icon, is_public, is_civilisation_dirigeante, dirigeante_civilisation_id,
+    });
+  } else {
+    await shardApiRequest("PUT", `/civilisations/villes/update/${typeId}`, { ...entity, introduction: valeur });
+  }
+  entity[introduction.champ] = valeur;
+  introduction.valeur = valeur;
+  introduction.enregistree = valeur;
+}
+
 // Palette des couleurs proposées dans la popup : émaux de la charte et teintures de bannière (celles des religions),
 // comme le sélecteur de couleur du site (ShardUI-2, utils/couleurFiche.js PALETTE_COULEURS)
 const CARTOGRAPHIE_PALETTE = [
@@ -375,9 +414,31 @@ function buildCartographieForm(layer, entry) {
     title.placeholder = cartographieEditor.mode.titlePlaceholder || cartographieEditor.entity.title;
     addField("Titre", title, "title");
 
-    const description = document.createElement("textarea");
-    description.className = "textarea textarea-sm";
-    addField("Description", description, "description");
+    const intro = cartographieEditor.introduction;
+    if (intro) {
+      // Civilisation, ville : l'introduction de la fiche, commune à tous les tracés (enregistrée avec « Save »)
+      const wrapper = document.createElement("label");
+      wrapper.className = "flex flex-col gap-1";
+      const span = document.createElement("span");
+      span.textContent = intro.label;
+      const textarea = document.createElement("textarea");
+      textarea.className = "textarea textarea-sm";
+      textarea.rows = 4;
+      textarea.value = intro.valeur;
+      if (intro.maxLength) textarea.maxLength = intro.maxLength;
+      textarea.addEventListener("input", () => {
+        intro.valeur = textarea.value;
+      });
+      const aide = document.createElement("span");
+      aide.className = "text-xs opacity-70";
+      aide.textContent = "Celle de la fiche sur le site : la même pour tous les tracés.";
+      wrapper.append(span, textarea, aide);
+      form.appendChild(wrapper);
+    } else {
+      const description = document.createElement("textarea");
+      description.className = "textarea textarea-sm";
+      addField("Description", description, "description");
+    }
   }
 
   // Couleur : sélecteur et code hexadécimal, synchronisés
@@ -611,7 +672,9 @@ async function setupCartographieEditor(map, pathname) {
 
   const mode = CARTOGRAPHIE_EDITOR_MODES[data.type];
   const defaultColor = (CARTOGRAPHIE_TYPES_CIVILISATION.includes(data.type) && data.civilisationColor) || mode.defaultColor;
-  cartographieEditor = { ...data, mode, defaultColor, map, layers: new Map() };
+  cartographieEditor = {
+    ...data, mode, defaultColor, map, layers: new Map(), introduction: cartographieIntroduction(data.type, data.entity),
+  };
 
   renderCartographieContext(
     map,
@@ -722,6 +785,7 @@ async function setupCartographieEditor(map, pathname) {
 
 function hasPendingCartographieChanges() {
   if (!cartographieEditor) return false;
+  if (introductionModifiee()) return true;
   for (const entry of cartographieEditor.layers.values()) {
     if (entry.deleted ? entry.dbid : entry.dirty) return true;
   }
@@ -733,6 +797,16 @@ async function saveCartographie() {
   const { type, typeId, dimension, layers } = cartographieEditor;
   const errors = [];
   let count = 0;
+
+  if (introductionModifiee()) {
+    try {
+      await enregistrerIntroduction();
+      count++;
+    } catch (error) {
+      console.error(error);
+      errors.push(`${cartographieEditor.introduction.label} : ${error.message}`);
+    }
+  }
 
   // Séquentiel : l'état local est mis à jour après chaque succès, un nouvel
   // essai après une erreur ne recrée donc pas de doublons.

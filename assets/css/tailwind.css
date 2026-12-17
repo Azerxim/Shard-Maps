@@ -1,0 +1,15 @@
+/* Source de la feuille de style générée assets/css/app.css (npm run css:build).
+   Tailwind ne garde que les classes trouvées dans les pages, les scripts et options.json : une classe écrite
+   ailleurs (ou construite par morceaux, « btn-" + couleur ») n'existera pas dans app.css.
+   Les couleurs de la charte Tetrago restent dans themes.css, chargé après app.css. */
+
+@import "tailwindcss" source(none);
+
+@source "../../*.html";
+@source "../scripts";
+@source "../../options.json";
+
+/* Seuls les thèmes clair et sombre sont proposés (sélecteur de thème des pages) */
+@plugin "daisyui" {
+  themes: light --default, dark --prefersdark;
+}
