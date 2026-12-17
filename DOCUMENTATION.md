@@ -169,7 +169,7 @@ Paramètres dans l'ancre (`#`), mis à jour pendant la navigation :
 | `light=1`    | Calque d'illumination                   |
 | `signs=0`    | Masque les panneaux                     |
 | `marker=x,z` | Ouvre le panneau situé à cette position |
-| `masques=…`  | Vue unifiée : thèmes masqués (`civilisations`, `commerces`, `guerres`, séparés par des virgules) |
+| `masques=…`  | Vue unifiée : thèmes masqués (`civilisations`, `commerces`, séparés par des virgules) |
 
 ## Organisation du code
 
@@ -203,7 +203,7 @@ Shard-Maps/
 │       │   ├── alliances.js
 │       │   ├── guerres.js
 │       │   ├── troupes.js         # Troupes d'une guerre, reçues de la fiche qui intègre la carte
-│       │   └── unifier.js         # Vue unifiée : civilisations, commerces et guerres, légende
+│       │   └── unifier.js         # Vue unifiée : civilisations et commerces, légende
 │       ├── pages/                 # Un point d'entrée par page
 │       │   ├── map.js             # Carte complète (index.html)
 │       │   ├── embed.js           # Variantes intégrables
@@ -266,12 +266,12 @@ Alliances, Religions, Guerres) affiche une légende en haut à droite, sous le s
 défaut (un clic sur « Légende » l'ouvre). Ses symboles sont dessinés à partir des vraies icônes des marqueurs. Les cartes
 intégrées (`embed`, `embedfull`), `locate` et l'éditeur n'en ont pas.
 
-**Vue unifiée** (`layers/unifier.js`, `{dimension}-unifier`, lien « Carte » du site) : les calques Civilisations,
-Commerces et Guerres réunis, chacun dans un calque Leaflet qu'on coche ou décoche dans le sélecteur de calques (les
-villes ne sont pas reprises du calque Guerres, déjà marquées par les civilisations). Une légende (repliée par
+**Vue unifiée** (`layers/unifier.js`, `{dimension}-unifier`, lien « Carte » du site) : les calques Civilisations
+et Commerces réunis, chacun dans un calque Leaflet qu'on coche ou décoche dans le sélecteur de calques. Les guerres
+n'y figurent pas : elles restent dans leur propre vue (`{dimension}-guerres`). Une légende (repliée par
 défaut) décrit les symboles des thèmes affichés, à partir des vraies icônes des marqueurs. Les thèmes
-masqués sont gardés dans l'ancre (`&masques=commerces,guerres`) pour partager la vue. Un thème dont le chargement
-échoue n'empêche pas les autres de s'afficher. En carte intégrée (`-embed-unifier`, `-embedfull-unifier`), les trois
+masqués sont gardés dans l'ancre (`&masques=commerces`) pour partager la vue. Un thème dont le chargement
+échoue n'empêche pas les autres de s'afficher. En carte intégrée (`-embed-unifier`, `-embedfull-unifier`), les deux
 thèmes sont réunis, sans sélecteur ni légende.
 
 **Troupes d'une guerre** (`layers/troupes.js`, cartes intégrées `embed` et `embedfull` du calque Guerres) : les troupes

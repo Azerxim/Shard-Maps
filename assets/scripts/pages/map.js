@@ -431,7 +431,7 @@ window.createMap = function () {
       params.light = parseInt(args["light"]);
       params.signs = parseInt(args["signs"] ?? "1");
       params.marker = (args["marker"] ?? "").split(",").map((i) => +i);
-      // Vue unifiée : thèmes masqués (civilisations, commerces, guerres)
+      // Vue unifiée : thèmes masqués (civilisations, commerces)
       params.masques = decodeURIComponent(args["masques"] ?? "").split(",").filter(Boolean);
 
       if (isNaN(params.zoom)) params.zoom = 0;
