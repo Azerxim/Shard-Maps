@@ -28,7 +28,7 @@ Version actuelle : `2.0.10` (voir `package.json`).
 | ---------- | ------------------------------------------------------------------------------------------------------- |
 | Pages      | HTML, CSS et JavaScript ; seule la feuille de style est générée (`npm run css:build`)                   |
 | Carte      | Leaflet (`L.CRS.Simple`) + plugins `leaflet-geoman`, `leaflet.awesome-markers`, `leaflet.icon-material` |
-| Tuiles     | MinedMap 2.2.0 (et MinedMap 1.19 pour la surface du Nether)                                             |
+| Tuiles     | MinedMap 2.9.1, fork TopazDev/MinedMap (`--dimension`, `--max-height` pour la surface du Nether)       |
 | Style      | Tailwind CSS 4 + DaisyUI compilés dans `assets/css/app.css`, FontAwesome — tous servis depuis `assets/` |
 | Serveur    | nginx (fichiers statiques et réécriture d'adresses)                                                     |
 | Générateur | Python 3 (`paramiko` pour le SFTP), bash, cron                                                          |
@@ -115,7 +115,7 @@ mode développement.
 | `MAP_STATS_ACTIVE_HOURS`, `MAP_STATS_ACTIVE_DAYS`  | Joueur actif : temps de jeu minimal et connexion récente (1 h, 30 jours)                                          |
 | `MAP_STATS_TILE`, `MAP_STATS_TOP_ZONES`            | Côté des zones en blocs et nombre de zones gardées (256, 25)                                                      |
 | `MAP_STATS_RADIUS`, `MAP_STATS_QUARTIER_RADIUS`    | Rayon mesuré sans frontières tracées (128, 64 blocs)                                                              |
-| `MINEDMAP_BIN`, `MINEDMAP_NETHER_BIN`              | Binaires MinedMap (défaut : ceux de `run.sh`) ; chemin relatif depuis `Shard-Maps`, rendu exécutable au besoin ; 2.8+ pour Minecraft 26.x |
+| `MINEDMAP_BIN`                                     | Binaire MinedMap 2.9.1+ du fork TopazDev/MinedMap (défaut : `scripts/map-generator/.cache/shard-minedmap-2.9.1`) ; chemin relatif depuis `Shard-Maps`, rendu exécutable au besoin |
 
 `assets/scripts/core/env.js` est **généré** à partir de ces variables et chargé avant `shard-api.js`. Il n'est pas
 versionné : après un changement de `.env`, relancer `deploy/start-nginx-local.sh`.
@@ -403,8 +403,9 @@ Le jeton n'est valable que pour la Shard-API qui l'a émis : `SHARD_API_BASE_URL
 
 ## Générateur de cartes
 
-`scripts/map-generator` récupère le monde et regénère les tuiles de `assets/data`, avec les binaires de
-[MinedMap Viewer Generator](https://github.com/Azerxim/MinedMap-Viewer-Generator).
+`scripts/map-generator` récupère le monde et regénère les tuiles de `assets/data`, avec MinedMap 2.9.1 du fork
+[TopazDev/MinedMap](https://github.com/TopazDev/MinedMap), déposé dans `scripts/map-generator/.cache/shard-minedmap-2.9.1`
+(ou indiqué par `MINEDMAP_BIN`).
 
 ### Commandes
 
@@ -458,9 +459,9 @@ requise), et affiche l'état : en cours (verrou `.cache/run.lock`), date de `map
    matériel quand c'est possible (aucune place en plus), sans modifier la sauvegarde ; le relevé lit la sauvegarde
    complète directement.
    - **Minecraft 26.x** : les dimensions sont rangées sous `dimensions/minecraft/<overworld|the_nether|the_end>` et
-     les joueurs sous `players/data` et `players/stats`. `work/world` garde la disposition classique
-     (`region`, `DIM-1`) lue par MinedMap, et `level.dat` y est complété de
-     `SpawnX/Y/Z` (tirés de `spawn.pos`), que MinedMap 2.2 exige (`work/sauvegarde` n'est jamais modifié).
+     les joueurs sous `players/data` et `players/stats`. `work/world` reprend `level.dat` et les
+     dossiers des dimensions des cartes (`source`), lus par MinedMap ; `level.dat` y est complété de
+     `SpawnX/Y/Z` (tirés de `spawn.pos`), qu'attendaient les anciens MinedMap (`work/sauvegarde` n'est jamais modifié).
    - **Nouveau monde** (nouvelle saison) : si le monde diffère de celui de la copie de travail (`work/.monde`),
      l'ancienne copie et ses cartes intermédiaires sont déplacées dans `work/archives/` au lieu d'être écrasées,
      et la génération repart de zéro (sans reprendre les tuiles publiées de l'ancien monde).
@@ -491,29 +492,30 @@ requise), et affiche l'état : en cours (verrou `.cache/run.lock`), date de `map
       "name": "tetrago",
       "label": "Tetrago",
       "group": "vanilla",
-      "source": "",
-      "generator": "minedmap"
+      "source": "dimensions/minecraft/overworld",
+      "dimension": "overworld"
     },
     {
       "name": "nether",
       "label": "Nether:surface",
       "group": "vanilla",
-      "source": "DIM-1",
-      "generator": "legacy_nether"
+      "source": "dimensions/minecraft/the_nether",
+      "dimension": "nether",
+      "max_height": 70
     },
     {
       "name": "nether_toit",
       "label": "Nether:toit",
       "group": "vanilla",
-      "source": "DIM-1",
-      "generator": "minedmap"
+      "source": "dimensions/minecraft/the_nether",
+      "dimension": "nether"
     },
     {
       "name": "end",
       "label": "End",
       "group": "vanilla",
-      "source": "DIM1",
-      "generator": "minedmap",
+      "source": "dimensions/minecraft/the_end",
+      "dimension": "end",
       "enabled": false
     }
   ],
@@ -526,10 +528,14 @@ requise), et affiche l'état : en cours (verrou `.cache/run.lock`), date de `map
 | `name`              | Dossier dans `assets/data`, nom dans les adresses et `link` de la dimension dans Shard-API               |
 | `label`             | Libellé dans `maps.json`                                                                                 |
 | `group`             | Groupe dans `maps.json`                                                                                  |
-| `source`            | Sous-dossier du monde (`""` surface, `DIM-1` Nether, `DIM1` End)                                         |
-| `generator`         | `minedmap` (MinedMap 2.2.0) ou `legacy_nether` (MinedMap 1.19, seul à dessiner sous le toit de bedrock)  |
+| `source`            | Dossier de la dimension dans le monde, copié pour les cartes et lu par les statistiques                  |
+| `dimension`         | `--dimension` de MinedMap (`overworld`, `nether`, `end` ou `namespace:nom`) ; déduit de `source` si absent |
+| `max_height`        | `--max-height` de MinedMap : ignore les blocs au-dessus (70 : sous le toit de bedrock du Nether)         |
 | `enabled`           | `false` pour ignorer la carte                                                                            |
 | `custom_dimensions` | `true` ajoute les dimensions `dimensions/<namespace>/<nom>` trouvées dans le monde (groupe `dimensions`) |
+
+MinedMap lit le monde entier (`work/world`) et rend la dimension demandée. Changer `dimension` ou `max_height`
+redessine toutes les tuiles de la carte.
 
 ## Statistiques du monde
 

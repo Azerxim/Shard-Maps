@@ -543,11 +543,13 @@ window.createMap = function () {
 
     if (json) drawJson(json, map);
 
-    // Outils (ui/outils.js) : recherche « Aller à… » tout en haut à gauche, règle de mesure sous le zoom
+    // Outils (ui/outils.js) : tout en haut à gauche, sur une même ligne, la règle de mesure puis la recherche « Aller à… »
     const recherche = new RechercheControl().addTo(map);
+    const regle = new MesureControl({ nether: String(pathname.data).startsWith("nether") }).addTo(map);
     const coin = recherche.getContainer().parentNode;
-    coin.insertBefore(recherche.getContainer(), coin.firstChild);
-    new MesureControl({ nether: String(pathname.data).startsWith("nether") }).addTo(map);
+    const ligneOutils = L.DomUtil.create("div", "carte-outils-ligne");
+    ligneOutils.append(regle.getContainer(), recherche.getContainer());
+    coin.insertBefore(ligneOutils, coin.firstChild);
 
     map.on("mousemove", function (e) {
       coordControl.update(Math.round(e.latlng.lng), Math.round(-e.latlng.lat));

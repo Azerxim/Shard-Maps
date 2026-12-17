@@ -1,3 +1,10 @@
+// Popups de la carte plus larges que ceux de Leaflet (300 px au plus) : 440 px au plus, 260 px au moins, sans dépasser
+// l'écran d'un téléphone (voir aussi .leaflet-popup-content dans minedmap.css). Chargé après Leaflet par toutes les pages.
+if (typeof L !== "undefined" && L.Popup) {
+  const largeurEcran = Math.max(200, (window.innerWidth || 480) - 64);
+  L.Popup.mergeOptions({ maxWidth: Math.min(440, largeurEcran), minWidth: Math.min(260, largeurEcran) });
+}
+
 const parsePathName = function () {
   const pathname = window.location.pathname.split("/").pop();
   const args = { data: "tetrago", file: "", option: "" };

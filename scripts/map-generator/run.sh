@@ -14,8 +14,6 @@ MAPS_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 CACHE_DIR="$SCRIPT_DIR/.cache"
 VENV_DIR="$SCRIPT_DIR/.venv"
 LOG_DIR="$MAPS_DIR/logs/map-generator"
-MMVG_REPO="https://github.com/Azerxim/MinedMap-Viewer-Generator.git"
-MMVG_DIR="$CACHE_DIR/MinedMap-Viewer-Generator"
 
 mkdir -p "$CACHE_DIR" "$LOG_DIR"
 LOG_FILE="$LOG_DIR/$(date +%Y-%m-%d_%H%M%S).log"
@@ -51,14 +49,8 @@ if [ "$UPDATE_TOOLS" = 1 ]; then
     "$VENV_DIR/bin/python" -m pip install --quiet -r "$SCRIPT_DIR/requirements.txt"
 fi
 
-# Binaires MinedMap fournis par MinedMap Viewer Generator
-if [ ! -d "$MMVG_DIR/.git" ]; then
-    echo "Récupération de MinedMap Viewer Generator..."
-    git clone --depth 1 "$MMVG_REPO" "$MMVG_DIR"
-elif [ "$UPDATE_TOOLS" = 1 ]; then
-    git -C "$MMVG_DIR" pull --ff-only
-fi
-chmod +x "$MMVG_DIR/MinedMap/MinedMap-2.2.0" "$MMVG_DIR/MinedMap/1.19/"* 2>/dev/null || true
+# Binaire MinedMap (fork TopazDev/MinedMap, 2.9.1+) : déposé à la main dans .cache, ou MINEDMAP_BIN dans .env ;
+# generate_maps.py le rend exécutable au besoin
 
 echo "=== Génération des cartes : $(date) ==="
 status=0

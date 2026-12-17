@@ -27,6 +27,11 @@ body::-webkit-scrollbar {
     background: var(--color-base-100, rgba(64, 64, 64, 0.5));
 }
 
+/* Popups élargis (assets/scripts/core/functions.js) : jamais plus larges que l'écran, même après une rotation */
+.leaflet-popup-content {
+    max-width: calc(100vw - 4rem);
+}
+
 .overzoomed {
     image-rendering: -moz-crisp-edges;
     image-rendering: -o-crisp-edges;
@@ -104,13 +109,30 @@ span.menu-date {
 /* Outils de la carte (ui/outils.js) : recherche « Aller à… » et règle de mesure */
 .carte-recherche {
     width: 16rem;
-    max-width: calc(100vw - 4rem);
+    /* La règle (2,5 rem) et l'écart (0,5 rem) partagent la ligne */
+    max-width: calc(100vw - 7rem);
     padding: 0.25rem;
 }
 
-/* Sous la date de la carte (div.menu-date), posée en haut à gauche */
-.leaflet-top.leaflet-left .leaflet-control.carte-recherche {
-    margin-top: 26px;
+/* Le champ prend le fond du panneau (bg-base-200, comme les boutons de navigation) */
+.carte-recherche .input {
+    background: transparent;
+}
+
+/* Règle puis recherche sur une même ligne, sous la date de la carte (div.menu-date), en haut à gauche (pages/map.js) */
+.leaflet-top.leaflet-left .carte-outils-ligne {
+    float: left;
+    clear: both;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin: 26px 0 0 10px;
+}
+
+.leaflet-top.leaflet-left .carte-outils-ligne > .leaflet-control {
+    float: none;
+    clear: none;
+    margin: 0;
 }
 
 /* Les résultats gardent la couleur du thème, pas celle des liens de Leaflet */
@@ -122,11 +144,45 @@ span.menu-date {
     min-width: 0;
 }
 
-.leaflet-bar a.carte-outil {
+/* Champ actif : aucun cadre de focus (ni celui de DaisyUI, ni celui du navigateur) ; la bordure reste celle du repos */
+.carte-recherche .input,
+.carte-recherche .input:focus,
+.carte-recherche .input:focus-within,
+.carte-recherche input[type="search"]:focus,
+.carte-recherche input[type="search"]:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* Sans bordure, au repos comme au focus (DaisyUI la colore par --input-color) : le panneau suffit à délimiter le champ */
+.carte-recherche .input,
+.carte-recherche .input:focus,
+.carte-recherche .input:focus-within {
+    border-color: transparent !important;
+}
+
+/* Croix du navigateur (bleue, hors thème) remplacée par le bouton « Effacer » (ui/outils.js) */
+.carte-recherche input[type="search"]::-webkit-search-cancel-button,
+.carte-recherche input[type="search"]::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.carte-recherche .carte-recherche-effacer {
+    color: inherit;
+    opacity: 0.6;
+}
+
+.carte-recherche .carte-recherche-effacer:hover {
+    opacity: 1;
+}
+
+/* Bouton de la règle : celui de la navigation (btn), sans la couleur des liens de Leaflet */
+.leaflet-container a.carte-outil {
     color: var(--color-base-content, #17131f);
 }
 
-.leaflet-bar a.carte-outil.carte-outil-actif {
+.leaflet-container a.carte-outil.carte-outil-actif {
     background: var(--color-primary, #e3a82b);
     color: var(--color-primary-content, #1f1400);
 }

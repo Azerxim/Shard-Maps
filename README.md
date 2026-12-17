@@ -76,7 +76,7 @@ Voir [deploy/NGINX-SETUP.md](deploy/NGINX-SETUP.md) pour le détail des règles 
 
 ## Génération hebdomadaire des cartes
 
-[scripts/map-generator](scripts/map-generator) récupère le monde hébergé sur Minestrator et regénère les tuiles de `assets/data`, en s'appuyant sur les binaires MinedMap de [MinedMap Viewer Generator](https://github.com/Azerxim/MinedMap-Viewer-Generator).
+[scripts/map-generator](scripts/map-generator) récupère le monde hébergé sur Minestrator et regénère les tuiles de `assets/data`, en s'appuyant sur MinedMap 2.9.1 du fork [TopazDev/MinedMap](https://github.com/TopazDev/MinedMap) (rendu par dimension et surface du Nether).
 
 1. **Récupération** : l'API Minestrator ne permet pas de télécharger les sauvegardes ; le monde est donc copié par SFTP (`level.dat` et dossiers `region` uniquement, seuls les fichiers modifiés sont téléchargés). Pendant la copie, `save-off` / `save-all flush` puis `save-on` sont envoyés via l'API.
 2. **Génération** : incrémentale dans `scripts/map-generator/work/output` (seules les régions modifiées sont redessinées).

@@ -74,7 +74,6 @@ ARCHIVE_MONDE = "tetrago-monde.zip"
 ARCHIVE_EXCLUS = ("playerdata", "stats", "advancements", "players", "session.lock")
 
 MINESTRATOR_API = "https://mine.sttr.io"
-MMVG_DIR = os.path.join(CACHE_DIR, "MinedMap-Viewer-Generator", "MinedMap")
 
 
 def chemin_binaire(variable, defaut):
@@ -86,12 +85,24 @@ def chemin_binaire(variable, defaut):
     return valeur if os.path.isabs(valeur) else os.path.join(MAPS_DIR, valeur)
 
 
-GENERATORS = {
-    # MINEDMAP_BIN : version récente de MinedMap (2.8+ lit les mondes Minecraft 26.x)
-    "minedmap": chemin_binaire("MINEDMAP_BIN", os.path.join(MMVG_DIR, "MinedMap-2.2.0")),
-    # Ancien MinedMap 1.19 : seul à rendre la surface du Nether (sous le toit de bedrock)
-    "legacy_nether": chemin_binaire("MINEDMAP_NETHER_BIN", os.path.join(MMVG_DIR, "1.19", "Nether")),
-}
+# MinedMap 2.9.1 du fork TopazDev/MinedMap : lit Minecraft 26.x, rend une dimension du monde entier (--dimension)
+# et sait regarder sous le toit du Nether (--max-height). À déposer dans .cache, ou à indiquer par MINEDMAP_BIN.
+MINEDMAP_BIN = chemin_binaire("MINEDMAP_BIN", os.path.join(CACHE_DIR, "shard-minedmap-2.9.1"))
+# Dossiers de la disposition classique -> dimension de MinedMap
+DIMENSIONS_CLASSIQUES = {"": "overworld", "DIM-1": "nether", "DIM1": "end"}
+
+
+def dimension_minedmap(entry):
+    """Dimension passée à --dimension : champ dimension, sinon déduite de source (dimensions/<ns>/<nom> -> ns:nom)."""
+    if entry.get("dimension"):
+        return entry["dimension"]
+    source = entry.get("source", "").strip("/")
+    if source in DIMENSIONS_CLASSIQUES:
+        return DIMENSIONS_CLASSIQUES[source]
+    morceaux = source.split("/")
+    if len(morceaux) == 3 and morceaux[0] == "dimensions":
+        return f"{morceaux[1]}:{morceaux[2]}"
+    raise RuntimeError(f"dimension introuvable pour la source {source!r} : ajouter un champ dimension")
 
 
 def log(level, message):
@@ -512,7 +523,7 @@ def build_map_list(config, custom_dimensions):
         namespace, name = relative.split("/")[1:]
         # nginx n'accepte que [a-z_] dans les noms de cartes
         maps.append({"name": slug(f"{namespace}_{name}"), "label": f"{namespace}:{name}",
-                     "group": "dimensions", "source": relative, "generator": "minedmap"})
+                     "group": "dimensions", "source": relative})
     return maps
 
 
@@ -520,7 +531,7 @@ def generate_map(entry, depuis_publie=True):
     name = entry["name"]
     source = os.path.join(WORLD_DIR, entry.get("source", ""))
     output = os.path.join(OUTPUT_DIR, name)
-    binary = GENERATORS[entry.get("generator", "minedmap")]
+    binary = MINEDMAP_BIN
 
     if not os.path.isdir(os.path.join(source, "region")):
         raise RuntimeError(f"pas de dossier region dans {source}")
@@ -529,11 +540,8 @@ def generate_map(entry, depuis_publie=True):
         os.chmod(binary, os.stat(binary).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
         log("GEN", f"droit d'exécution ajouté à {binary}")
     if not os.access(binary, os.X_OK):
-        raise RuntimeError(f"binaire introuvable ou non exécutable : {binary}")
-
-    # MinedMap lit level.dat dans le dossier source (comme le générateur d'origine)
-    if os.path.abspath(source) != WORLD_DIR:
-        shutil.copy2(os.path.join(WORLD_DIR, "level.dat"), os.path.join(source, "level.dat"))
+        raise RuntimeError(f"binaire MinedMap introuvable ou non exécutable : {binary} "
+                           "(le déposer dans scripts/map-generator/.cache ou l'indiquer par MINEDMAP_BIN)")
 
     # Première exécution : repartir des données publiées pour profiter de l'incrémental
     published = os.path.join(DATA_DIR, name)
@@ -542,11 +550,14 @@ def generate_map(entry, depuis_publie=True):
         shutil.copytree(published, output)
     os.makedirs(output, exist_ok=True)
 
-    command = [binary, source, output]
-    if entry.get("generator", "minedmap") == "minedmap":
-        command[1:1] = ["--jobs", os.environ.get("MAP_JOBS", "0")]
-        for prefix in filter(None, os.environ.get("MAP_SIGN_PREFIX", "").split(",")):
-            command[1:1] = ["--sign-prefix", prefix]
+    # MinedMap lit le monde entier (level.dat et dossier de la dimension) ; changer de dimension ou de hauteur
+    # maximale redessine toutes les tuiles, d'où un dossier de sortie par carte
+    command = [binary, "--jobs", os.environ.get("MAP_JOBS", "0"), "--dimension", dimension_minedmap(entry)]
+    if entry.get("max_height") is not None:
+        command += ["--max-height", str(int(entry["max_height"]))]
+    for prefix in filter(None, os.environ.get("MAP_SIGN_PREFIX", "").split(",")):
+        command += ["--sign-prefix", prefix]
+    command += [WORLD_DIR, output]
 
     log("GEN", f"{name} : {' '.join(command)}")
     started = time.monotonic()

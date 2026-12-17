@@ -5,28 +5,29 @@
       "label": "Tetrago",
       "group": "vanilla",
       "source": "dimensions/minecraft/overworld",
-      "generator": "minedmap"
+      "dimension": "overworld"
     },
     {
       "name": "nether",
       "label": "Nether:surface",
       "group": "vanilla",
       "source": "dimensions/minecraft/the_nether",
-      "generator": "legacy_nether"
+      "dimension": "nether",
+      "max_height": 70
     },
     {
       "name": "nether_toit",
       "label": "Nether:toit",
       "group": "vanilla",
       "source": "dimensions/minecraft/the_nether",
-      "generator": "minedmap"
+      "dimension": "nether"
     },
     {
       "name": "end",
       "label": "End",
       "group": "vanilla",
       "source": "dimensions/minecraft/the_end",
-      "generator": "minedmap",
+      "dimension": "end",
       "enabled": false
     }
   ],

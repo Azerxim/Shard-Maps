@@ -85,7 +85,7 @@ const RechercheControl = L.Control.extend({
     this._actif = -1;
     this._repere = null;
 
-    const container = L.DomUtil.create("div", "leaflet-control carte-recherche bg-base-100 rounded-box shadow");
+    const container = L.DomUtil.create("div", "leaflet-control carte-recherche bg-base-200 rounded-box shadow");
     L.DomEvent.disableClickPropagation(container);
     L.DomEvent.disableScrollPropagation(container);
 
@@ -97,6 +97,19 @@ const RechercheControl = L.Control.extend({
     input.setAttribute("aria-label", "Aller à un lieu ou à des coordonnées");
     input.autocomplete = "off";
     this._input = input;
+    // Effacer : remplace la croix du navigateur, visible seulement quand le champ n'est pas vide
+    const effacer = L.DomUtil.create("button", "carte-recherche-effacer btn btn-ghost btn-xs btn-circle hidden", champ);
+    effacer.type = "button";
+    effacer.title = "Effacer";
+    effacer.setAttribute("aria-label", "Effacer la recherche");
+    effacer.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+    effacer.addEventListener("mousedown", (e) => e.preventDefault()); // garde le focus dans le champ
+    effacer.addEventListener("click", () => {
+      input.value = "";
+      this._afficher();
+      input.focus();
+    });
+    this._effacer = effacer;
 
     const liste = L.DomUtil.create("ul", "menu menu-sm w-full p-1 hidden", container);
     liste.setAttribute("role", "listbox");
@@ -112,6 +125,7 @@ const RechercheControl = L.Control.extend({
 
   _afficher: function () {
     const texte = this._input.value;
+    this._effacer.classList.toggle("hidden", !texte);
     const coords = rechercheCoordonnees(texte);
     this._choix = [
       ...(coords ? [{ coords, titre: `X ${coords.x} · Z ${coords.z}`, type: "Coordonnées" }] : []),
@@ -259,8 +273,9 @@ const MesureControl = L.Control.extend({
     this._actif = false;
     this._groupe = L.layerGroup();
 
-    const container = L.DomUtil.create("div", "leaflet-bar leaflet-control");
-    const bouton = L.DomUtil.create("a", "carte-outil bg-base-100", container);
+    // Même bouton que ceux de la navigation de la carte (sélecteur de carte, options, thème)
+    const container = L.DomUtil.create("div", "leaflet-control");
+    const bouton = L.DomUtil.create("a", "carte-outil btn bg-base-200 rounded-box rounded-3xl", container);
     bouton.href = "#";
     bouton.title = "Règle : mesurer une distance (deux clics, Échap pour quitter)";
     bouton.setAttribute("role", "button");
