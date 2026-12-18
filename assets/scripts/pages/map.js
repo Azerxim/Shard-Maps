@@ -213,6 +213,30 @@ const CoordControl = L.Control.extend({
   },
 });
 
+// Vue mobile (écran de 640 px ou moins) : ouvrir la recherche, la légende ou le sélecteur de calques referme les
+// deux autres, qui se recouvriraient sur un écran étroit
+function panneauxExclusifs({ recherche, legende, layersControl }) {
+  const mobile = window.matchMedia("(max-width: 640px)");
+  const details = legende?.getContainer()?.querySelector("details") ?? null;
+  const calques = layersControl.getContainer();
+  const input = recherche._input;
+
+  const fermer = (sauf) => {
+    if (!mobile.matches) return;
+    if (sauf !== "recherche" && document.activeElement === input) input.blur();
+    if (sauf !== "legende" && details?.open) details.open = false;
+    if (sauf !== "calques" && calques.classList.contains("leaflet-control-layers-expanded")) layersControl.collapse();
+  };
+
+  input.addEventListener("focus", () => fermer("recherche"));
+  details?.addEventListener("toggle", () => {
+    if (details.open) fermer("legende");
+  });
+  new MutationObserver(() => {
+    if (calques.classList.contains("leaflet-control-layers-expanded")) fermer("calques");
+  }).observe(calques, { attributes: true, attributeFilter: ["class"] });
+}
+
 const parseHash = function () {
   const args = {};
 
@@ -602,7 +626,7 @@ window.createMap = function () {
       legende.update(masquesActuels());
     } else {
       // Vue d'un seul thème : sa légende (ui/legende.js)
-      legendeVue(pathname.option)?.addTo(map);
+      legende = legendeVue(pathname.option)?.addTo(map) ?? null;
     }
 
     highlightLayerControl();
@@ -620,6 +644,9 @@ window.createMap = function () {
     colonneOutils.append(regle.getContainer(), zoom.getContainer());
     ligneOutils.append(recherche.getContainer());
     coin.insertBefore(ligneOutils, coin.firstChild);
+
+    // Vue mobile : un seul panneau ouvert à la fois en haut de l'écran (recherche, légende, sélecteur de calques)
+    panneauxExclusifs({ recherche, legende, layersControl });
 
     const makeHash = function () {
       let ret = "#x=" + params.x + "&z=" + params.z;

@@ -81,7 +81,7 @@
     "livemap": {
       "href": "https://live.map.tetrago.fr",
       "title": "Carte en temps réel",
-      "icon": "fa-solid fa-map",
+      "icon": "fa-solid fa-tower-broadcast",
       "class": "",
       "target": "_blank",
       "hidden": 0

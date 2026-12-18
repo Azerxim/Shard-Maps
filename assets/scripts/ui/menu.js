@@ -172,6 +172,8 @@ async function BuildButtons() {
       var span = document.createElement("span");
       var txt = document.createTextNode(options_data["buttons"][key].title);
       span.appendChild(txt);
+      // Texte masqué sur mobile (vue mobile, assets/css/minedmap.css) : le titre reste en infobulle et pour les lecteurs d'écran
+      span.className = "menu-bouton-texte";
 
       // <a> classname
       // a.className = 'menu-button-option button gap-5 is-TD-smoothwhite';
@@ -183,6 +185,11 @@ async function BuildButtons() {
       a.href = options_data["buttons"][key].href;
       if (options_data["buttons"][key].target != "") {
         a.target = options_data["buttons"][key].target;
+      }
+
+      if (options_data["buttons"][key].title) {
+        a.title = options_data["buttons"][key].title;
+        a.setAttribute("aria-label", options_data["buttons"][key].title);
       }
 
       // build button

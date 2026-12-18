@@ -306,6 +306,14 @@ boutons + et − au style des autres boutons de la carte, en colonne sous la rè
 résultats de la recherche s'ouvre à côté sans les déplacer). Un bouton est grisé au zoom le plus proche ou le plus
 lointain ; Maj + clic avance de trois crans.
 
+**Vue mobile** (`assets/css/minedmap.css`, `body.carte-complete` d'`index.html`, écrans de 640 px ou moins) : la
+carte complète seulement, pas les cartes intégrées. Les boutons + et − disparaissent (zoom au pincement), la
+recherche prend la largeur entre la règle et le sélecteur de calques, et un seul panneau du haut est ouvert à la fois
+(recherche, légende ou sélecteur de calques : en ouvrir un referme les autres, `panneauxExclusifs` dans `pages/map.js`) ;
+la barre du bas tient sur une ligne avec des boutons en icônes seules (titre en infobulle) et les coordonnées passent
+juste au-dessus. Les encoches et la barre d'accueil des téléphones sont respectées (`viewport-fit=cover`). Sur écran
+tactile, une mire marque le centre de la carte, dont les coordonnées s'affichent en bas à gauche.
+
 **Règle de mesure** (`ui/outils.js`, bouton règle au-dessus du zoom) : deux clics donnent la distance en blocs et le
 temps de trajet à pied et à cheval, réel et RP, avec les règles de l'outil « Distance et temps de trajet » du site
 (ShardUI-2 `config/aides.js` : 1 bloc = 10 m dans le récit, un jour Minecraft = un jour RP ; valeurs recopiées en
