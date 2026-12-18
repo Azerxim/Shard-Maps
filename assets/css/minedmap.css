@@ -93,26 +93,16 @@ span.obfuscated:hover {
     left: 60px;
 }
 
-div.menu-date {
-    position: absolute;
-    z-index: 998;
-    top: 0px;
-    left: 50px;
-    border-radius: 0 0 10px 10px;
-    padding: 0 10px;
-}
-
-/* Carte complète (index.html) : sans le zoom de Leaflet (remplacé par celui des outils), la date est fixée dans le
-   coin en haut à gauche, collée aux bords */
-div.menu-date.menu-date-coin {
-    position: fixed;
-    top: 0;
-    left: 0;
-    border-radius: 0 0 10px 0;
-}
-
-span.menu-date {
-    font-size: 12px;
+/* Date du rendu en tête du menu de choix de la carte (ui/menu.js) */
+.menu-rendu {
+    text-align: right;
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding-top: 0.25rem;
+    padding-bottom: 0.375rem;
+    margin-bottom: 0.125rem;
+    border-bottom: 1px solid color-mix(in oklab, var(--color-base-content, #17131f) 12%, transparent);
+    white-space: nowrap;
 }
 
 /* Outils de la carte (ui/outils.js) : recherche « Aller à… » et règle de mesure */
@@ -128,14 +118,14 @@ span.menu-date {
     background: transparent;
 }
 
-/* Règle puis recherche sur une même ligne, sous la date de la carte (div.menu-date), en haut à gauche (pages/map.js) */
+/* Règle puis recherche sur une même ligne, tout en haut à gauche (pages/map.js ; dans l'éditeur, le zoom seul) */
 .leaflet-top.leaflet-left .carte-outils-ligne {
     float: left;
     clear: both;
     display: flex;
     align-items: flex-start;
     gap: 0.5rem;
-    margin: 26px 0 0 10px;
+    margin: 10px 0 0 10px;
 }
 
 .leaflet-top.leaflet-left .carte-outils-ligne > .leaflet-control,
@@ -213,6 +203,106 @@ span.menu-date {
     color: var(--color-base-content, #17131f);
 }
 
+/* Règle, zoom et outils de dessin de l'éditeur : même largeur */
+.leaflet-container a.carte-outil.btn {
+    width: 2.875rem;
+    padding: 0;
+}
+
+/* Outils de dessin de l'éditeur (leaflet-geoman, editor/cartographie.js) : boutons séparés comme ceux du zoom, en
+   colonne, au lieu de la barre collée de Leaflet */
+body.carte-editeur .leaflet-pm-toolbar.leaflet-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    background: transparent !important;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+body.carte-editeur .leaflet-pm-toolbar .button-container {
+    position: relative;
+}
+
+/* Plus spécifique que leaflet.css (.leaflet-bar a, .leaflet-touch .leaflet-bar a) et leaflet-geoman.css
+   (.leaflet-pm-toolbar .button-container a…), qui imposent taille, coins et ombre */
+body.carte-editeur .leaflet-pm-toolbar .button-container a.leaflet-buttons-control-button.carte-outil-dessin {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.875rem;
+    height: 2.5rem;
+    line-height: 1;
+    padding: 0;
+    border: 0;
+    /* !important : geoman carre un coin du premier outil actif d'un groupe (.button-container:first-child.active) */
+    border-radius: 12px !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 3px 2px -2px rgba(0, 0, 0, 0.08);
+    filter: none;
+}
+
+body.carte-editeur .leaflet-pm-toolbar .button-container a.leaflet-buttons-control-button.carte-outil-dessin:hover {
+    background: var(--color-base-300, #e3e3eb);
+}
+
+body.carte-editeur .leaflet-pm-toolbar .control-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    background-size: 18px 18px;
+}
+
+/* Icônes de geoman (dessins sombres) : claires sur le thème sombre */
+html[data-theme="dark"] body.carte-editeur .leaflet-pm-toolbar .control-icon {
+    filter: invert(1);
+}
+
+/* Outil en cours : couleur des boutons actifs (la règle) */
+body.carte-editeur .leaflet-pm-toolbar .button-container.active > a.leaflet-buttons-control-button.carte-outil-dessin {
+    background: var(--color-primary, #e3a82b);
+    color: var(--color-primary-content, #1f1400);
+}
+
+html[data-theme="dark"] body.carte-editeur .leaflet-pm-toolbar .button-container.active .control-icon {
+    filter: none;
+}
+
+/* Actions de l'outil en cours (Terminer, Annuler…) : à droite du bouton, au style des panneaux */
+body.carte-editeur .leaflet-pm-toolbar .leaflet-pm-actions-container {
+    left: calc(100% + 0.375rem);
+    top: 0;
+    display: none;
+    gap: 0.25rem;
+    white-space: nowrap;
+}
+
+body.carte-editeur .leaflet-pm-toolbar .button-container.active .leaflet-pm-actions-container {
+    display: flex;
+}
+
+body.carte-editeur .leaflet-pm-toolbar .leaflet-pm-action {
+    height: 2.5rem;
+    line-height: 2.5rem;
+    padding: 0 0.875rem;
+    border: 0 !important;
+    border-radius: 12px !important;
+    margin: 0 !important;
+    background: var(--color-base-200, #f0f0f5) !important;
+    color: var(--color-base-content, #17131f) !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    font-weight: 500;
+}
+
+body.carte-editeur .leaflet-pm-toolbar .leaflet-pm-action:hover {
+    background: var(--color-base-300, #e3e3eb) !important;
+}
+
+/* La flèche de geoman entre le bouton et ses actions n'a plus lieu d'être */
+body.carte-editeur .leaflet-pm-toolbar .button-container .leaflet-pm-actions-container::before {
+    display: none;
+}
+
 .leaflet-container a.carte-outil.carte-outil-actif {
     background: var(--color-primary, #e3a82b);
     color: var(--color-primary-content, #1f1400);
@@ -288,13 +378,10 @@ span.menu-date {
     pointer-events: none !important;
 }
 
-/* ===== Vue mobile de la carte complète (index.html, body.carte-complete ; les cartes intégrées n'en ont pas) ===== */
-@media (max-width: 640px) {
+/* ===== Vue mobile et tablette de la carte complète et de l'éditeur (index.html, editor.html : body.carte-complete ;
+   les cartes intégrées et locate, sans ce menu, n'en ont pas) : écrans de 1024 px ou moins ===== */
+@media (max-width: 1024px) {
     /* Encoches et barre d'accueil des téléphones (viewport-fit=cover) */
-    body.carte-complete div.menu-date.menu-date-coin {
-        padding-left: max(10px, env(safe-area-inset-left));
-    }
-
     body.carte-complete .leaflet-top.leaflet-left .carte-outils-ligne {
         margin-left: max(10px, env(safe-area-inset-left));
     }
@@ -320,7 +407,7 @@ span.menu-date {
 
     /* Recherche : toute la largeur entre la règle et le sélecteur de calques */
     body.carte-complete .carte-recherche {
-        width: calc(100vw - 8.5rem);
+        width: min(calc(100vw - 8.5rem), 26rem);
         max-width: none;
     }
 
@@ -346,7 +433,7 @@ span.menu-date {
     }
 
     /* Boutons fondus dans le bandeau : seul le survol ou l'appui les marque */
-    body.carte-complete .menu-option .btn {
+    body.carte-complete .menu-option .btn:not(.btn-success):not(.btn-error) {
         width: 2.75rem;
         height: 2.75rem;
         padding: 0;
@@ -355,8 +442,16 @@ span.menu-date {
         box-shadow: none;
     }
 
-    body.carte-complete .menu-option .btn:hover,
-    body.carte-complete .menu-option .btn:active,
+    /* Enregistrer et Annuler de l'éditeur gardent leur couleur */
+    body.carte-complete .menu-option .btn-success,
+    body.carte-complete .menu-option .btn-error {
+        width: 2.75rem;
+        height: 2.75rem;
+        padding: 0;
+    }
+
+    body.carte-complete .menu-option .btn:not(.btn-success):not(.btn-error):hover,
+    body.carte-complete .menu-option .btn:not(.btn-success):not(.btn-error):active,
     body.carte-complete .menu-option .dropdown:focus-within > .btn {
         background: color-mix(in oklab, var(--color-base-content, #17131f) 10%, transparent);
     }
@@ -365,6 +460,31 @@ span.menu-date {
         display: none;
     }
 
+    /* Éditeur : Retour, Enregistrer et Annuler à gauche des menus, la phrase d'état sur sa propre ligne au-dessus */
+    body.carte-editeur .menu-option {
+        flex-wrap: wrap;
+        row-gap: 0.375rem;
+    }
+
+    body.carte-editeur #EditorButtons {
+        display: contents;
+    }
+
+    body.carte-editeur #EditorInfo {
+        order: -1;
+        flex-basis: 100%;
+        justify-content: center;
+        text-align: center;
+        font-size: 0.85rem;
+        line-height: 1.25;
+        padding: 0.4rem 0.75rem;
+        border-radius: var(--radius-box);
+    }
+
+    body.carte-editeur #EditorButtons > :nth-child(1) { order: 3; }
+    body.carte-editeur #EditorButtons > :nth-child(3) { order: 2; }
+    body.carte-editeur #EditorButtons > :nth-child(4) { order: 1; }
+
     /* Menus déroulants de la barre : pas plus larges que l'écran */
     body.carte-complete .menu-option .dropdown-content {
         max-width: calc(100vw - 1rem);
@@ -372,8 +492,9 @@ span.menu-date {
 
     /* Coordonnées au-dessus de la barre du bas, plus compactes */
     body.carte-complete .leaflet-bottom.leaflet-left {
-        /* Hauteur du bandeau du bas : bouton (2,75 rem) et marges (2 × 0,375 rem) */
-        bottom: calc(3.5rem + env(safe-area-inset-bottom));
+        /* Hauteur du bandeau du bas, mesurée par ui/menu.js (--hauteur-bandeau) ; à défaut, bouton (2,75 rem) et
+       marges (2 × 0,375 rem) */
+        bottom: var(--hauteur-bandeau, calc(3.5rem + env(safe-area-inset-bottom)));
     }
 
     body.carte-complete .leaflet-container .carte-coords {
@@ -398,6 +519,19 @@ span.menu-date {
     /* Popups lisibles sans déborder de l'écran */
     body.carte-complete .leaflet-popup-content {
         max-width: calc(100vw - 4rem);
+    }
+}
+
+/* Tablette (641 à 1024 px) : les boutons du bandeau regroupés au centre plutôt qu'étalés sur toute la largeur */
+@media (min-width: 641px) and (max-width: 1024px) {
+    body.carte-complete .menu-option {
+        justify-content: center;
+        column-gap: 1rem;
+    }
+
+    /* La phrase d'état de l'éditeur garde sa ligne, de la largeur des boutons */
+    body.carte-editeur #EditorInfo {
+        flex-basis: 100%;
     }
 }
 

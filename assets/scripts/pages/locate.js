@@ -402,12 +402,16 @@ window.createMap = function () {
       zoom: params.zoom,
       minZoom: -(mipmaps.length - 1),
       maxZoom: 5,
+      // Zoom remplacé par celui de ui/zoom.js (boutons au style de la carte complète)
+      zoomControl: false,
       crs: L.CRS.Simple,
       maxBounds: [
         [-512 * (mipmaps[0].bounds.maxZ + 1), 512 * mipmaps[0].bounds.minX],
         [-512 * mipmaps[0].bounds.minZ, 512 * (mipmaps[0].bounds.maxX + 1)],
       ],
     });
+
+    new ZoomOutilsControl().addTo(map);
 
     const overlayMaps = {};
 

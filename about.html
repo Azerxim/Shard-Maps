@@ -1,25 +1,12 @@
 <!doctype html>
-<html data-theme="light">
+<html data-theme="light" lang="fr">
   <head>
     <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
-    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <title>À propos - Shard Maps</title>
-    <link
-      rel="icon"
-      type="image/svg+xml"
-      href="/assets/images/logo/tetrago_favicon.svg"
-    />
-    <link
-      rel="icon"
-      type="image/png"
-      sizes="32x32"
-      href="/assets/images/logo/favicon-32.png"
-    />
+    <link rel="icon" type="image/svg+xml" href="/assets/images/logo/tetrago_favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/images/logo/favicon-32.png" />
     <link rel="apple-touch-icon" href="/assets/images/logo/apple-touch-icon.png" />
 
     <!-- Tailwind CSS & DaisyUI : feuille générée (assets/css/tailwind.css → app.css, npm run css:build) -->
@@ -40,433 +27,672 @@
     <!-- Nom et version de l'application (package.json) -->
     <script src="/assets/scripts/core/app-info.js"></script>
 
+    <!-- Page « À propos » : styles propres à la page, aux couleurs de la charte (themes.css) -->
     <style>
-      .hero-gradient {
-        background: linear-gradient(
-          135deg,
-          #2e4fb0 0%,
-          #1f7a55 100%
-        );
+      body.apropos {
+        font-family: "Alegreya Sans", system-ui, sans-serif;
+        background: var(--color-base-100);
+        color: var(--color-base-content);
       }
 
-      html[data-theme="dark"] .hero-gradient {
-        background: linear-gradient(
-          135deg,
-          #1c2a66 0%,
-          #123d2c 100%
-        );
+      .apropos .titre-display {
+        font-family: "Almendra", serif;
+        letter-spacing: 0.01em;
+      }
+
+      .apropos .mono {
+        font-family: "IBM Plex Mono", ui-monospace, monospace;
+      }
+
+      .apropos .page {
+        width: min(72rem, 100% - 2rem);
+        margin-inline: auto;
+      }
+
+      /* Barre du haut */
+      .apropos .barre {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        background: color-mix(in oklab, var(--color-base-100) 88%, transparent);
+        backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--color-base-300);
+        padding-top: env(safe-area-inset-top);
+      }
+
+      .apropos .barre .page {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        min-height: 3.75rem;
+      }
+
+      .apropos .marque {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        font-weight: 700;
+        font-size: 1.15rem;
+      }
+
+      .apropos .marque img {
+        width: 2rem;
+        height: 2rem;
+      }
+
+      /* Les quatre émaux des bannières, en filet */
+      .apropos .emaux {
+        display: flex;
+        height: 4px;
+      }
+
+      .apropos .emaux span {
+        flex: 1;
+      }
+
+      .apropos .sinople { background: #1f7a55; }
+      .apropos .gueules { background: #b3263a; }
+      .apropos .azur { background: #2e4fb0; }
+      .apropos .or { background: #e3a82b; }
+
+      /* En-tête */
+      .apropos .entete {
+        padding: clamp(2.5rem, 7vw, 5rem) 0 clamp(2rem, 5vw, 3.5rem);
+        display: grid;
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+        gap: 2.5rem;
+        align-items: center;
+      }
+
+      .apropos .entete h1 {
+        font-size: clamp(2.2rem, 5.5vw, 3.6rem);
+        line-height: 1.05;
+        margin-bottom: 1rem;
+      }
+
+      .apropos .entete .chapeau {
+        font-size: 1.2rem;
+        line-height: 1.55;
+        opacity: 0.85;
+        max-width: 38rem;
+      }
+
+      .apropos .releve {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1.25rem;
+        margin-top: 1.5rem;
+        font-size: 0.95rem;
+        opacity: 0.75;
+      }
+
+      /* Font Awesome remplace les <i> par des <svg> */
+      .apropos .releve > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+
+      .apropos .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-top: 1.75rem;
+      }
+
+      .apropos .blason {
+        justify-self: center;
+        width: min(18rem, 70vw);
+        aspect-ratio: 1;
+        border-radius: 1.5rem;
+        background: var(--color-base-200);
+        border: 1px solid var(--color-base-300);
+        display: grid;
+        place-items: center;
+      }
+
+      .apropos .blason img {
+        width: 72%;
+      }
+
+      /* Sections */
+      .apropos section {
+        padding: clamp(2rem, 5vw, 3.5rem) 0;
+        border-top: 1px solid var(--color-base-300);
+      }
+
+      .apropos section > header {
+        margin-bottom: 1.75rem;
+        max-width: 44rem;
+      }
+
+      .apropos section h2 {
+        font-size: clamp(1.6rem, 3.5vw, 2.1rem);
+        font-weight: 700;
+        line-height: 1.15;
+        margin-bottom: 0.5rem;
+      }
+
+      .apropos section > header p {
+        opacity: 0.8;
+        font-size: 1.05rem;
+        line-height: 1.55;
+      }
+
+      .apropos .grille {
+        display: grid;
+        gap: 1rem;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+      }
+
+      .apropos .carte-info {
+        background: var(--color-base-200);
+        border: 1px solid var(--color-base-300);
+        border-radius: var(--radius-box);
+        padding: 1.25rem 1.25rem 1.1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        line-height: 1.5;
+      }
+
+      .apropos a.carte-info {
+        transition: border-color 0.15s, transform 0.15s;
+      }
+
+      .apropos a.carte-info:hover {
+        border-color: var(--teinte, var(--color-primary));
+        transform: translateY(-2px);
+      }
+
+      .apropos .carte-info h3 {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        font-size: 1.15rem;
+        font-weight: 700;
+      }
+
+      .apropos .carte-info .pastille {
+        width: 2.25rem;
+        height: 2.25rem;
+        border-radius: 0.6rem;
+        display: grid;
+        place-items: center;
+        flex: none;
+        color: #fff;
+        background: var(--teinte, var(--color-neutral));
+      }
+
+      .apropos .carte-info p {
+        opacity: 0.85;
+      }
+
+      .apropos .carte-info .suite {
+        margin-top: auto;
+        padding-top: 0.25rem;
+        font-weight: 500;
+        font-size: 0.95rem;
+        color: var(--color-secondary);
+      }
+
+      .apropos .exemple {
+        font-family: "IBM Plex Mono", ui-monospace, monospace;
+        font-size: 0.85em;
+        padding: 0.05rem 0.4rem;
+        border-radius: 0.35rem;
+        background: var(--color-base-300);
+        white-space: nowrap;
+      }
+
+      /* Chaîne de fabrication de la carte */
+      .apropos .chaine {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+      }
+
+      .apropos .chaine ol {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.9rem;
+        counter-reset: etape;
+      }
+
+      .apropos .chaine li {
+        counter-increment: etape;
+        display: grid;
+        grid-template-columns: 1.9rem 1fr;
+        gap: 0.75rem;
+        align-items: start;
+      }
+
+      .apropos .chaine li::before {
+        content: counter(etape);
+        width: 1.9rem;
+        height: 1.9rem;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        font-size: 0.9rem;
+        background: var(--teinte, var(--color-neutral));
+        color: #fff;
+      }
+
+      .apropos .chaine li strong {
+        display: block;
+      }
+
+      .apropos .chaine li span {
+        opacity: 0.8;
+      }
+
+      /* Téléchargement du monde */
+      .apropos .telechargement {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 1.5rem;
+        align-items: center;
+      }
+
+      .apropos .telechargement dl {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0.35rem 1.25rem;
+        margin-top: 0.75rem;
+      }
+
+      .apropos .telechargement dt {
+        opacity: 0.65;
+      }
+
+      .apropos .telechargement dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+
+      /* Bouton du thème : la lune en clair, le soleil en sombre */
+      .apropos .icone-clair,
+      html[data-theme="dark"] .apropos .icone-sombre {
+        display: none;
+      }
+
+      html[data-theme="dark"] .apropos .icone-clair {
+        display: inline;
+      }
+
+      /* Pied de page */
+      .apropos footer {
+        border-top: 1px solid var(--color-base-300);
+        padding: 1.5rem 0 calc(1.5rem + env(safe-area-inset-bottom));
+        font-size: 0.95rem;
+      }
+
+      .apropos footer .page {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+
+      .apropos footer .liens {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+
+      .apropos footer .liens a {
+        opacity: 0.75;
+      }
+
+      .apropos footer .liens a:hover {
+        opacity: 1;
+      }
+
+      @media (max-width: 768px) {
+        .apropos .entete,
+        .apropos .chaine,
+        .apropos .telechargement {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .apropos .blason {
+          display: none;
+        }
+
+        .apropos .barre .texte-large {
+          display: none;
+        }
       }
     </style>
   </head>
-  <body class="">
-    <!-- Navbar -->
-    <div
-      class="navbar fixed flex flex-row justify-between items-center gap-2 px-2 py-3 z-999 top-3 left-3 right-3 w-auto rounded-3xl bg-base-200 shadow-lg"
-    >
-      <div class="navbar-start">
-        <a href="/" class="btn btn-ghost normal-case text-xl">
-          <i class="fas fa-map mr-2"></i><span data-app-name>Shard Maps</span>
+  <body class="apropos">
+    <!-- Barre du haut -->
+    <div class="barre">
+      <div class="page">
+        <a href="/tetrago-unifier" class="marque" aria-label="Retour à la carte">
+          <img src="/assets/images/logo/tetrago.svg" alt="" />
+          <span data-app-name>Shard Maps</span>
         </a>
-      </div>
-      <div class="navbar-end">
-        <div class="dropdown dropdown-end">
-          <div tabindex="0" role="button" class="btn btn-sm btn-ghost">
-            <i class="fa-solid fa-palette mr-2"></i>Thème
-          </div>
-          <ul
-            tabindex="-1"
-            class="dropdown-content menu bg-base-200 rounded-box rounded-3xl z-1 p-2 m-1 mt-6 shadow-xl flex-col gap-1"
-          >
-            <li>
-              <a
-                class="justify-end flex-row gap-2 rounded-box rounded-3xl"
-                onclick="setTheme('light')"
-                ><span>Clair</span><i class="fas fa-sun ml-2"></i
-              ></a>
-            </li>
-            <!-- <li><a class="justify-end flex-row gap-2 rounded-box rounded-3xl" onclick="setTheme('winter')"><span>Winter</span><i class="fa-solid fa-snowflake ml-2"></i></a></li> -->
-            <!-- <li><a class="justify-end flex-row gap-2 rounded-box rounded-3xl" onclick="setTheme('lemonade')"><span>Lemonade</span><i class="fa-solid fa-lemon ml-2"></i></a></li> -->
-            <li>
-              <a
-                class="justify-end flex-row gap-2 rounded-box rounded-3xl"
-                onclick="setTheme('dark')"
-                ><span>Sombre</span><i class="fas fa-moon ml-2"></i
-              ></a>
-            </li>
-            <!-- <li><a class="justify-end flex-row gap-2 rounded-box rounded-3xl" onclick="setTheme('night')"><span>Night</span><i class="fa-solid fa-star ml-2"></i></a></li> -->
-            <!-- <li><a class="justify-end flex-row gap-2 rounded-box rounded-3xl" onclick="setTheme('dim')"><span>Dim</span><i class="fa-solid fa-eye-slash ml-2"></i></a></li> -->
-            <!-- <li><a class="justify-end flex-row gap-2 rounded-box rounded-3xl" onclick="setTheme('synthwave')"><span>Synthwave</span><i class="fa-solid fa-music ml-2"></i></a></li> -->
-            <!-- <li><a class="justify-end flex-row gap-2 rounded-box rounded-3xl" onclick="setTheme('aqua')"><span>Aqua</span><i class="fa-solid fa-water ml-2"></i></a></li> -->
-            <!-- <li><a class="justify-end flex-row gap-2 rounded-box rounded-3xl" onclick="setTheme('coffee')"><span>Coffee</span><i class="fa-solid fa-mug-hot ml-2"></i></a></li> -->
-          </ul>
+        <div class="flex items-center gap-2">
+          <button type="button" class="btn btn-sm btn-ghost" id="bouton-theme" aria-label="Changer de thème">
+            <span class="icone-sombre"><i class="fa-solid fa-moon"></i></span>
+            <span class="icone-clair"><i class="fa-solid fa-sun"></i></span>
+          </button>
+          <a href="/tetrago-unifier" class="btn btn-sm btn-primary">
+            <i class="fa-solid fa-map"></i><span class="texte-large">Retour à la carte</span>
+          </a>
         </div>
-        <a href="/" class="btn btn-sm btn-ghost">
-          <i class="fa-solid fa-arrow-left mr-2"></i>Retour
-        </a>
+      </div>
+      <div class="emaux" aria-hidden="true">
+        <span class="sinople"></span><span class="gueules"></span><span class="azur"></span><span class="or"></span>
       </div>
     </div>
 
-    <!-- Hero Section -->
-    <div class="hero hero-gradient min-h-screen py-12">
-      <div class="hero-content text-center text-white">
-        <div class="max-w-2xl">
-          <h1 class="text-5xl font-bold mb-4">
-            <i class="fa-solid fa-circle-info mr-3"></i>À propos
-          </h1>
-          <p class="text-xl opacity-90 mb-8">
-            Découvrez <span data-app-name>Shard Maps</span>, la plateforme de cartographie interactive
-            développée pour le serveur Minecraft
-            <strong>Tetrago RP</strong>, propulsée par
-            <strong>Shard API</strong>.
+    <main class="page">
+      <!-- En-tête -->
+      <div class="entete">
+        <div>
+          <h1 class="titre-display">La carte du monde de Tetrago</h1>
+          <p class="chapeau">
+            <span data-app-name>Shard Maps</span> dessine le monde du serveur Minecraft
+            <strong>Tetrago RP</strong> bloc par bloc et y pose le récit des joueurs : civilisations, villes,
+            commerces, alliances, religions et guerres, tels qu'ils sont tenus sur le site de Tetrago.
           </p>
-        </div>
-      </div>
-    </div>
-
-    <!-- Main Content -->
-    <div class="container mx-auto px-4 py-12">
-      <!-- Features Section -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
-        <!-- Feature 1 -->
-        <div class="card bg-base-200 shadow-xl">
-          <div class="card-body">
-            <div class="text-4xl text-primary mb-4">
-              <i class="fas fa-map"></i>
-            </div>
-            <h2 class="card-title">Cartographie Interactive</h2>
-            <p>
-              Explorez le monde du serveur Tetrago RP avec des cartes
-              interactives haute résolution et détaillées.
-            </p>
-          </div>
-        </div>
-
-        <!-- Feature 2 -->
-        <div class="card bg-base-200 shadow-xl">
-          <div class="card-body">
-            <div class="text-4xl text-secondary mb-4">
-              <i class="fas fa-city"></i>
-            </div>
-            <h2 class="card-title">Marqueurs et POIs</h2>
-            <p>
-              Marquez les civilisations, commerces, alliances et religions du
-              roleplay Tetrago sur des cartes personnalisées.
-            </p>
-          </div>
-        </div>
-
-        <!-- Feature 3 -->
-        <div class="card bg-base-200 shadow-xl">
-          <div class="card-body">
-            <div class="text-4xl text-accent mb-4">
-              <i class="fas fa-pen-to-square"></i>
-            </div>
-            <h2 class="card-title">Éditeur Intégré</h2>
-            <p>
-              Modifiez vos cartes en temps réel avec notre éditeur intégré et
-              nos outils puissants.
-            </p>
-          </div>
-        </div>
-
-        <!-- Feature 4 -->
-        <div class="card bg-base-200 shadow-xl">
-          <div class="card-body">
-            <div class="text-4xl text-info mb-4">
-              <i class="fas fa-share-nodes"></i>
-            </div>
-            <h2 class="card-title">Partage Facile</h2>
-            <p>
-              Partagez vos cartes avec des liens directs ou des embeds
-              intégrables sur vos sites web.
-            </p>
-          </div>
-        </div>
-
-        <!-- Feature 5 -->
-        <div class="card bg-base-200 shadow-xl">
-          <div class="card-body">
-            <div class="text-4xl text-warning mb-4">
-              <i class="fas fa-palette"></i>
-            </div>
-            <h2 class="card-title">Thèmes Personnalisés</h2>
-            <p>
-              Personnalisez l'apparence de vos cartes avec plusieurs thèmes et
-              options d'affichage.
-            </p>
-          </div>
-        </div>
-
-        <!-- Feature 6 -->
-        <div class="card bg-base-200 shadow-xl">
-          <div class="card-body">
-            <div class="text-4xl text-success mb-4">
-              <i class="fas fa-mobile-screen"></i>
-            </div>
-            <h2 class="card-title">Responsive Design</h2>
-            <p>
-              Accédez à vos cartes sur tous les appareils : ordinateurs,
-              tablettes et smartphones.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Info Section -->
-      <div class="divider"></div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
-        <!-- About Us -->
-        <div class="card bg-base-200 shadow-xl">
-          <div class="card-body">
-            <h2 class="card-title text-2xl mb-4">
-              <i class="fas fa-info-circle mr-2"></i>Qu'est-ce que ShardUI 2
-              Maps ?
-            </h2>
-            <p class="mb-4">
-              <span data-app-name>Shard Maps</span> est la plateforme de cartographie officielle du serveur
-              Minecraft <strong>Tetrago RP</strong>. Elle permet aux
-              administrateurs et aux joueurs de visualiser le monde du serveur
-              de manière interactive et intuitive.
-            </p>
-            <p>
-              Les données affichées (civilisations, marqueurs, territoires...)
-              sont fournies en temps réel par <strong>Shard API</strong>, notre
-              backend maison, et le tout est mis en forme avec des technologies
-              web modernes (Leaflet, Tailwind CSS, DaisyUI) pour une expérience
-              fluide et responsive sur tous les appareils.
-            </p>
-          </div>
-        </div>
-
-        <!-- Technology Stack -->
-        <div class="card bg-base-200 shadow-xl">
-          <div class="card-body">
-            <h2 class="card-title text-2xl mb-4">
-              <i class="fas fa-code mr-2"></i>Technologies Utilisées
-            </h2>
-            <div class="space-y-2">
-              <div class="flex items-center gap-2">
-                <span class="badge badge-neutral">Shard API</span>
-                <span class="text-sm">Backend &amp; données du serveur</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <span class="badge badge-primary">Leaflet</span>
-                <span class="text-sm">Cartographie interactive</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <span class="badge badge-secondary">Tailwind CSS</span>
-                <span class="text-sm">Styling moderne</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <span class="badge badge-accent">DaisyUI</span>
-                <span class="text-sm">Composants UI</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <span class="badge badge-info">FontAwesome</span>
-                <span class="text-sm">Icônes</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Tetrago RP & Shard API Section -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
-        <!-- Tetrago RP -->
-        <div class="card bg-base-200 shadow-xl">
-          <div class="card-body">
-            <h2 class="card-title text-2xl mb-4">
-              <i class="fas fa-server mr-2"></i>Le serveur Tetrago RP
-            </h2>
-            <p class="mb-4">
-              Tetrago RP est un serveur Minecraft communautaire axé sur le
-              roleplay : civilisations, alliances, commerces et religions y
-              cohabitent au fil des aventures des joueurs.
-            </p>
-            <p>
-              <span data-app-name>Shard Maps</span> donne vie à cet univers en cartographiant en direct les
-              territoires et les points d'intérêt du serveur.
-            </p>
-            <div class="card-actions justify-start mt-2">
-              <a
-                href="https://tetrago.fr"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn btn-sm btn-outline"
-              >
-                <i class="fas fa-globe mr-2"></i>Visiter Tetrago
-              </a>
-            </div>
-          </div>
-        </div>
-
-        <!-- Shard API -->
-        <div class="card bg-base-200 shadow-xl">
-          <div class="card-body">
-            <h2 class="card-title text-2xl mb-4">
-              <i class="fas fa-network-wired mr-2"></i>Propulsé par Shard API
-            </h2>
-            <p class="mb-4">
-              Shard API est l'API maison, construite avec FastAPI et SQLModel,
-              qui alimente l'ensemble de l'écosystème Shard : authentification,
-              gestion des données et synchronisation avec le serveur Tetrago RP.
-            </p>
-            <p>
-              C'est elle qui fournit à <span data-app-name>Shard Maps</span> les données à jour des
-              marqueurs, civilisations et territoires affichés sur les cartes.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Features List -->
-      <div class="card bg-base-200 shadow-xl mb-12">
-        <div class="card-body">
-          <h2 class="card-title text-2xl mb-6">
-            <i class="fas fa-star mr-2"></i>Fonctionnalités Principales
-          </h2>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="flex items-start gap-3">
-              <i class="fas fa-check-circle text-success text-xl mt-1"></i>
-              <div>
-                <h3 class="font-semibold">Cartes Haute Résolution</h3>
-                <p class="text-sm opacity-75">
-                  Rendu détaillé de vos mondes Minecraft
-                </p>
-              </div>
-            </div>
-            <div class="flex items-start gap-3">
-              <i class="fas fa-check-circle text-success text-xl mt-1"></i>
-              <div>
-                <h3 class="font-semibold">Système de Marqueurs</h3>
-                <p class="text-sm opacity-75">
-                  Créez et gérez vos points d'intérêt
-                </p>
-              </div>
-            </div>
-            <div class="flex items-start gap-3">
-              <i class="fas fa-check-circle text-success text-xl mt-1"></i>
-              <div>
-                <h3 class="font-semibold">Zoom et Navigation</h3>
-                <p class="text-sm opacity-75">
-                  Explorez chaque détail de votre monde
-                </p>
-              </div>
-            </div>
-            <div class="flex items-start gap-3">
-              <i class="fas fa-check-circle text-success text-xl mt-1"></i>
-              <div>
-                <h3 class="font-semibold">Thème Sombre</h3>
-                <p class="text-sm opacity-75">
-                  Mode sombre pour le confort visuel
-                </p>
-              </div>
-            </div>
-            <div class="flex items-start gap-3">
-              <i class="fas fa-check-circle text-success text-xl mt-1"></i>
-              <div>
-                <h3 class="font-semibold">Partage Simplifié</h3>
-                <p class="text-sm opacity-75">
-                  Liens directs et embeds personnalisables
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Support Section -->
-      <!-- <div
-        class="card bg-gradient-to-r from-primary to-secondary text-primary-content shadow-xl"
-      >
-        <div class="card-body">
-          <h2 class="card-title text-2xl mb-4">
-            <i class="fas fa-question-circle mr-2"></i>Besoin d'Aide ?
-          </h2>
-          <p class="mb-4">
-            Des questions sur <span data-app-name>Shard Maps</span>, sur Shard API ou sur le serveur
-            Tetrago RP ? Rejoignez notre communauté sur Discord ou contactez
-            notre équipe de support.
-          </p>
-          <div class="card-actions justify-end">
-            <a href="/" class="btn btn-neutral">
-              <i class="fas fa-arrow-left mr-2"></i>Retour aux Cartes
+          <div class="actions">
+            <a href="/tetrago-unifier" class="btn btn-primary">
+              <i class="fa-solid fa-map"></i>Ouvrir la carte
+            </a>
+            <a href="#" class="btn btn-outline hidden" id="lien-direct" target="_blank" rel="noopener noreferrer">
+              <i class="fa-solid fa-tower-broadcast"></i>Carte en temps réel
             </a>
           </div>
+          <div class="releve">
+            <span><i class="fa-regular fa-calendar"></i>Dernier rendu : <strong id="date-rendu">…</strong></span>
+            <span><i class="fa-solid fa-rotate"></i>Nouveau rendu chaque semaine</span>
+            <span><i class="fa-solid fa-code-branch"></i><span data-app-version>—</span></span>
+          </div>
         </div>
-      </div> -->
-    </div>
+        <div class="blason" aria-hidden="true">
+          <img src="/assets/images/logo/tetrago.svg" alt="" />
+        </div>
+      </div>
 
-    <!-- Footer -->
-    <footer
-      class="footer footer-horizontal bg-base-200 text-base-content items-center p-4 m-3 w-auto rounded-3xl"
-    >
-      <aside class="grid-flow-col items-center">
-        <img
-          src="/assets/images/logo/galaxie.png"
-          alt="logo"
-          width="24"
-          height="24"
-        />
-        <span class="flex items-center gap-1.5">
-          <span class="hidden md:flex">Spinelle Galaxie</span>
-          <i class="fas fa-copyright text-md"></i>
-          <span id="currentYear"></span>
-          <span class="hidden sm:flex">|</span>
-          <span class="hidden sm:flex">Tout droits réservés</span>
+      <!-- Les vues -->
+      <section id="vues">
+        <header>
+          <h2>Six façons de lire le monde</h2>
+          <p>
+            Chaque vue reprend le même monde sous un angle différent. On en change depuis le menu
+            <i class="fa-solid fa-bars-staggered" aria-label="Options"></i> en bas à droite de la carte.
+          </p>
+        </header>
+        <div class="grille" id="liste-vues"></div>
+      </section>
+
+      <!-- Les cartes -->
+      <section id="cartes">
+        <header>
+          <h2>Les cartes</h2>
+          <p>
+            Le monde de la surface et le Nether, vu de deux hauteurs. On passe de l'une à l'autre avec le bouton
+            <i class="fa-solid fa-map" aria-label="Cartes"></i> en bas à droite, sans perdre la vue choisie.
+          </p>
+        </header>
+        <div class="grille" id="liste-cartes"></div>
+      </section>
+
+      <!-- Les outils -->
+      <section id="outils">
+        <header>
+          <h2>Les outils de la carte</h2>
+          <p>Tout ce qu'il faut pour trouver un lieu, préparer un trajet ou le montrer à quelqu'un.</p>
+        </header>
+        <div class="grille">
+          <div class="carte-info" style="--teinte: #2e4fb0">
+            <h3><span class="pastille"><i class="fa-solid fa-magnifying-glass"></i></span>Aller à…</h3>
+            <p>
+              Le champ en haut à gauche trouve une civilisation, une ville, un quartier, un magasin, une zone
+              commerciale ou une foire, avec ou sans accents : <span class="exemple">benzoa</span>. Il lit aussi
+              des coordonnées : <span class="exemple">120 -340</span>, ou les trois nombres copiés de l'écran F3.
+            </p>
+          </div>
+          <div class="carte-info" style="--teinte: #1f7a55">
+            <h3><span class="pastille"><i class="fa-solid fa-ruler"></i></span>Règle de mesure</h3>
+            <p>
+              Deux clics donnent la distance en blocs et le temps du trajet, à pied et à cheval, en temps réel et
+              dans le récit : un bloc vaut 10 m, un jour Minecraft vaut un jour RP. Dans le Nether, l'équivalent à
+              la surface s'ajoute. Échap pour quitter.
+            </p>
+          </div>
+          <div class="carte-info" style="--teinte: #e3a82b">
+            <h3><span class="pastille"><i class="fa-solid fa-crosshairs"></i></span>Coordonnées</h3>
+            <p>
+              En bas à gauche, celles du curseur, ou du centre de la carte sur téléphone. Un clic les copie,
+              prêtes à coller dans la recherche. Dans le Nether, la position correspondante à la surface (× 8)
+              s'affiche à côté.
+            </p>
+          </div>
+          <div class="carte-info" style="--teinte: #b3263a">
+            <h3><span class="pastille"><i class="fa-solid fa-layer-group"></i></span>Calques et légende</h3>
+            <p>
+              Le bouton en haut à droite affiche ou masque l'illumination et, dans la vue unifiée, chaque thème.
+              Les guerres y sont masquées au départ. La légende, juste en dessous, explique chaque symbole.
+            </p>
+          </div>
+          <div class="carte-info" style="--teinte: #17131f">
+            <h3><span class="pastille"><i class="fa-solid fa-share-nodes"></i></span>Partager une vue</h3>
+            <p>
+              L'adresse de la page suit la carte : position, zoom et thèmes masqués. Il suffit de la copier pour
+              montrer exactement le même endroit.
+            </p>
+          </div>
+          <div class="carte-info" style="--teinte: #7a5230">
+            <h3><span class="pastille"><i class="fa-solid fa-mobile-screen"></i></span>Sur téléphone</h3>
+            <p>
+              On zoome avec deux doigts, une mire marque le centre de l'écran, et un seul panneau s'ouvre à la
+              fois en haut pour laisser la place à la carte.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- D'où viennent les données -->
+      <section id="donnees">
+        <header>
+          <h2>D'où vient ce qu'on voit</h2>
+          <p>Deux sources se superposent : le terrain, tiré du monde lui-même, et le récit, tenu par les joueurs.</p>
+        </header>
+        <div class="chaine">
+          <div class="carte-info">
+            <h3><span class="pastille" style="--teinte: #1f7a55"><i class="fa-solid fa-mountain-sun"></i></span>Le terrain</h3>
+            <ol style="--teinte: #1f7a55">
+              <li><div><strong>Copie du monde</strong><span>Chaque semaine, la sauvegarde du serveur est récupérée.</span></div></li>
+              <li><div><strong>Rendu des tuiles</strong><span>MinedMap dessine chaque bloc vu du ciel, à plusieurs niveaux de zoom, avec l'illumination à part.</span></div></li>
+              <li><div><strong>Relevé du monde</strong><span>Le même passage compte les lits dans chaque ville et quartier : c'est la population affichée.</span></div></li>
+            </ol>
+          </div>
+          <div class="carte-info">
+            <h3><span class="pastille" style="--teinte: #2e4fb0"><i class="fa-solid fa-feather-pointed"></i></span>Le récit</h3>
+            <ol style="--teinte: #2e4fb0">
+              <li><div><strong>Fiches du site</strong><span>Joueurs et modérateurs tiennent à jour civilisations, villes, commerces, religions, alliances et guerres sur le site de Tetrago.</span></div></li>
+              <li><div><strong>Tracés</strong><span>Frontières, zones et repères sont dessinés dans l'éditeur de la carte, ouvert depuis le site.</span></div></li>
+              <li><div><strong>Shard API</strong><span>À chaque visite, la carte lit ces données à jour. Seul ce qui est public s'affiche ; un clic sur un lieu mène à sa fiche.</span></div></li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- Télécharger le monde -->
+      <section id="telecharger" class="hidden">
+        <div class="carte-info telechargement">
+          <div>
+            <h3><span class="pastille" style="--teinte: #e3a82b; color: #1f1400"><i class="fa-solid fa-download"></i></span>Télécharger le monde</h3>
+            <p>
+              Le monde complet du serveur, tel qu'au dernier rendu, à ouvrir en solo dans Minecraft. Il ne contient
+              aucune donnée des joueurs (inventaires, positions, statistiques).
+            </p>
+            <dl>
+              <dt>Monde</dt><dd id="monde-nom">—</dd>
+              <dt>Version</dt><dd id="monde-version">—</dd>
+              <dt>Date</dt><dd id="monde-date">—</dd>
+              <dt>Taille</dt><dd id="monde-taille">—</dd>
+              <dt>SHA-256</dt><dd class="mono text-sm" id="monde-sha">—</dd>
+            </dl>
+          </div>
+          <a href="#" class="btn btn-primary" id="monde-lien" download>
+            <i class="fa-solid fa-download"></i>Télécharger
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <!-- Pied de page -->
+    <footer>
+      <div class="page">
+        <span class="flex items-center gap-2">
+          <img src="/assets/images/logo/galaxie.png" alt="" width="22" height="22" />
+          Spinelle Galaxie · <span id="annee"></span>
         </span>
-      </aside>
-      <nav class="grid-flow-col gap-4 justify-self-end items-center">
-        <p class="text-sm text-base-content/60"><i><span>Shard Maps</span> <span data-app-version></span></i></p>
-        <a
-          href="https://discord.gg/pcVFzYA534"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="tooltip tooltip-left"
-          data-tip="Rejoindre le Discord"
-        >
-          <i class="fa-brands fa-discord text-xl"></i>
-        </a>
-        <a
-          href="https://github.com/Azerxim/Shard-Maps"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="tooltip tooltip-left"
-          data-tip="Voir le code source sur GitHub"
-        >
-          <i class="fa-brands fa-github text-xl"></i>
-        </a>
-      </nav>
+        <span class="liens">
+          <span class="opacity-60"><span data-app-name>Shard Maps</span> <span data-app-version></span></span>
+          <a href="https://tetrago.fr" target="_blank" rel="noopener noreferrer" title="Site de Tetrago" aria-label="Site de Tetrago">
+            <i class="fa-solid fa-globe text-xl"></i>
+          </a>
+          <a href="https://discord.gg/pcVFzYA534" target="_blank" rel="noopener noreferrer" title="Rejoindre le Discord" aria-label="Rejoindre le Discord">
+            <i class="fa-brands fa-discord text-xl"></i>
+          </a>
+          <a href="https://github.com/Azerxim/Shard-Maps" target="_blank" rel="noopener noreferrer" title="Code source sur GitHub" aria-label="Code source sur GitHub">
+            <i class="fa-brands fa-github text-xl"></i>
+          </a>
+        </span>
+      </div>
     </footer>
 
     <script>
-      // Year update
-      document.addEventListener("DOMContentLoaded", function () {
-        const yearSpan = document.getElementById("currentYear");
-        if (yearSpan) {
-          yearSpan.textContent = new Date().getFullYear();
+      // Vues de la carte complète : textes de cette page ; titre et icône viennent d'options.json (« options »)
+      const VUES = [
+        { cle: "unifier", teinte: "#e3a82b", texte: "Civilisations et commerces réunis, les guerres en option : la vue d'ensemble, celle qui s'ouvre depuis le site." },
+        { cle: "civilisations", teinte: "#2e4fb0", texte: "Les civilisations, leurs villes et quartiers, leurs frontières, leur population et leurs habitants." },
+        { cle: "commerces", teinte: "#1f7a55", texte: "Magasins et sièges des commerces, zones commerciales avec leurs boutiques et jours de marché, foires à venir." },
+        { cle: "alliances", teinte: "#2e4fb0", texte: "Les villes et frontières aux couleurs de leur alliance, l'alliance militaire en priorité." },
+        { cle: "religions", teinte: "#7a5230", texte: "Chaque ville à la couleur de sa religion majoritaire, et la répartition des croyants dans sa fiche." },
+        { cle: "guerres", teinte: "#b3263a", texte: "Les zones de combat, rouges pendant la guerre, grises ensuite, et les bâtiments menacés des villes engagées." },
+      ];
+
+      // Cartes : libellés de maps.json (« Nether:surface ») remis en clair
+      const CARTES = {
+        tetrago: { icone: "fa-solid fa-tree", teinte: "#1f7a55", texte: "La surface, là où vivent les civilisations." },
+        nether: { icone: "fa-solid fa-fire", teinte: "#b3263a", texte: "Le Nether sous son plafond de roche : tunnels, forteresses et routes rapides." },
+        nether_toit: { icone: "fa-solid fa-cloud", teinte: "#17131f", texte: "Le Nether vu d'au-dessus du plafond de bedrock." },
+      };
+
+      function carteInfo({ href, teinte, icone, titre, texte, suite }) {
+        const a = document.createElement("a");
+        a.className = "carte-info";
+        a.href = href;
+        a.style.setProperty("--teinte", teinte);
+        a.innerHTML = `<h3><span class="pastille"><i class="${icone}"></i></span></h3><p></p><span class="suite"></span>`;
+        a.querySelector("h3").append(titre);
+        a.querySelector("p").textContent = texte;
+        a.querySelector(".suite").innerHTML = `${suite} <i class="fa-solid fa-arrow-right"></i>`;
+        return a;
+      }
+
+      function tailleLisible(octets) {
+        const unites = ["o", "Ko", "Mo", "Go", "To"];
+        let i = 0;
+        let n = octets;
+        while (n >= 1024 && i < unites.length - 1) {
+          n /= 1024;
+          i++;
+        }
+        return `${n.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} ${unites[i]}`;
+      }
+
+      const lireJson = (url) => fetch(url, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+
+      document.addEventListener("DOMContentLoaded", async () => {
+        document.getElementById("annee").textContent = new Date().getFullYear();
+
+        const [options, cartes, monde] = await Promise.all([
+          lireJson("/options.json"),
+          lireJson("/assets/data/maps.json"),
+          lireJson("/assets/data/telechargement/monde.json"),
+        ]);
+
+        // Vues
+        const listeVues = document.getElementById("liste-vues");
+        for (const vue of VUES) {
+          const option = options?.options?.[vue.cle];
+          if (option && option.hidden) continue;
+          listeVues.append(carteInfo({
+            href: `/tetrago-${vue.cle}`,
+            teinte: vue.teinte,
+            icone: option?.icon || "fa-solid fa-map",
+            titre: vue.cle === "unifier" ? "Vue unifiée" : option?.title || vue.cle,
+            texte: vue.texte,
+            suite: "Ouvrir",
+          }));
+        }
+
+        // Carte en temps réel
+        const direct = options?.buttons?.livemap;
+        if (direct && !direct.hidden && direct.href) {
+          const lien = document.getElementById("lien-direct");
+          lien.href = direct.href;
+          lien.classList.remove("hidden");
+        }
+
+        // Cartes et date du rendu
+        if (cartes) {
+          document.getElementById("date-rendu").textContent = cartes.date || "—";
+          const listeCartes = document.getElementById("liste-cartes");
+          for (const [libelle, dossier] of Object.entries({ ...cartes.vanilla, ...cartes.dimensions })) {
+            const info = CARTES[dossier] || { icone: "fa-solid fa-map", teinte: "#17131f", texte: "" };
+            listeCartes.append(carteInfo({
+              href: `/${dossier}-unifier`,
+              teinte: info.teinte,
+              icone: info.icone,
+              titre: libelle.replace(":", " · ").replace(/· (\w)/, (m, c) => "· " + c.toUpperCase()),
+              texte: info.texte,
+              suite: "Voir la carte",
+            }));
+          }
+        }
+
+        // Monde à télécharger
+        if (monde?.fichier) {
+          document.getElementById("monde-nom").textContent = monde.monde || "—";
+          document.getElementById("monde-version").textContent = monde.version ? `Minecraft ${monde.version}` : "—";
+          document.getElementById("monde-date").textContent = monde.date
+            ? new Date(monde.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })
+            : "—";
+          document.getElementById("monde-taille").textContent = monde.taille ? tailleLisible(monde.taille) : "—";
+          document.getElementById("monde-sha").textContent = monde.sha256 || "—";
+          document.getElementById("monde-lien").href = `/assets/data/telechargement/${monde.fichier}`;
+          document.getElementById("telecharger").classList.remove("hidden");
         }
       });
 
-      // Theme management
+      // Thème : clair ou sombre, gardé dans localStorage comme sur la carte
       function setTheme(theme) {
         document.documentElement.setAttribute("data-theme", theme);
         localStorage.setItem("theme", theme);
       }
 
-      // Load theme from localStorage or system preference
-      document.addEventListener("DOMContentLoaded", function () {
-        const savedTheme = localStorage.getItem("theme");
-        if (savedTheme) {
-          setTheme(savedTheme);
-        } else {
-          // Use system preference
-          const prefersDark = window.matchMedia(
-            "(prefers-color-scheme: dark)",
-          ).matches;
-          setTheme(prefersDark ? "dark" : "light");
-        }
+      document.addEventListener("DOMContentLoaded", () => {
+        const enregistre = localStorage.getItem("theme");
+        setTheme(enregistre || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+        document.getElementById("bouton-theme").addEventListener("click", () => {
+          setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+        });
       });
     </script>
   </body>

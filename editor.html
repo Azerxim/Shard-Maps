@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
     <meta name="robots" content="noindex, nofollow" />
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
@@ -76,15 +76,13 @@
     <!-- Seul le calque Civilisations est chargé : l'éditeur ne modifie que les marqueurs et les
          frontières des civilisations, et les autres calques masqueraient les formes en cours d'édition. -->
     <script src="/assets/scripts/editor/cartographie.js"></script>
+    <script src="/assets/scripts/ui/zoom.js"></script>
+    <script src="/assets/scripts/ui/coordonnees.js"></script>
     <script src="/assets/scripts/pages/editor.js"></script>
     <script src="/assets/scripts/ui/menu.js"></script>
   </head>
-  <body class="">
-    <!-- Menu Date -->
-    <div class="menu-date flex flex-row-reverse justify-end bg-base-200">
-      <span class="menu-date" id="maps_date"></span>
-    </div>
-
+  <!-- carte-complete : même vue mobile que la carte complète ; carte-editeur : réglages propres à l'éditeur (assets/css/minedmap.css) -->
+  <body class="carte-complete carte-editeur">
     <!-- Menu Options -->
     <div
       class="flex flex-row-reverse items-center flex-wrap-reverse gap-2 menu-option"
@@ -166,8 +164,10 @@
         <button
           class="btn gap-1 rounded-box rounded-3xl bg-base-200"
           onclick="BackButton()"
+          title="Retour"
+          aria-label="Retour"
         >
-          <i class="fa-solid fa-arrow-left"></i><span>Retour</span>
+          <i class="fa-solid fa-arrow-left"></i><span class="menu-bouton-texte">Retour</span>
         </button>
         <span id="EditorInfo" class="badge badge-lg h-auto py-2 rounded-3xl"
           >Chargement...</span
@@ -175,14 +175,18 @@
         <button
           class="btn gap-1 rounded-box rounded-3xl btn-success"
           onclick="saveCartographie()"
+          title="Enregistrer"
+          aria-label="Enregistrer"
         >
-          <span>Save</span>
+          <i class="fa-solid fa-floppy-disk"></i><span class="menu-bouton-texte">Save</span>
         </button>
         <button
           class="btn gap-1 rounded-box rounded-3xl btn-error"
           onclick="CancelButton()"
+          title="Annuler"
+          aria-label="Annuler"
         >
-          <span>Annuler</span>
+          <i class="fa-solid fa-xmark"></i><span class="menu-bouton-texte">Annuler</span>
         </button>
       </div>
     </div>
@@ -193,7 +197,6 @@
     <!-- JS -->
     <script type="text/javascript">
       createMap();
-      BuildDate();
       BuildMenu();
       BuildOptions();
     </script>

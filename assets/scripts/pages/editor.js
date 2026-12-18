@@ -129,29 +129,6 @@ const MinedMapLayer = L.TileLayer.extend({
   },
 });
 
-const CoordControl = L.Control.extend({
-  initialize: function () {
-    this.options.position = "bottomleft";
-  },
-
-  onAdd: function (map) {
-    this._container = L.DomUtil.create(
-      "div",
-      "leaflet-control-attribution bg-base-100 dark:text-white"
-    );
-
-    return this._container;
-  },
-
-  update: function (x, z) {
-    if (!this._map) {
-      return;
-    }
-
-    this._container.innerHTML = "X: " + x + "&nbsp;&nbsp;&nbsp;Z: " + z;
-  },
-});
-
 const parseHash = function () {
   const args = {};
 
@@ -398,6 +375,8 @@ window.createMap = function () {
       minZoom: -(mipmaps.length - 1),
       maxZoom: 5,
       crs: L.CRS.Simple,
+      // Zoom remplacé par celui de ui/zoom.js, sous la date
+      zoomControl: false,
       // Requis en mode opt-in, sinon geoman n'initialise pas map.pm
       pmIgnore: false,
       maxBounds: [
@@ -426,8 +405,16 @@ window.createMap = function () {
 
     L.control.layers({}, overlayMaps).addTo(map);
 
-    const coordControl = new CoordControl();
-    coordControl.addTo(map);
+    // Zoom (ui/zoom.js) en haut à gauche, sous la date, avant les outils de dessin ajoutés par l'éditeur
+    const zoom = new ZoomOutilsControl().addTo(map);
+    const coinGauche = zoom.getContainer().parentNode;
+    const ligneOutils = L.DomUtil.create("div", "carte-outils-ligne");
+    const colonneOutils = L.DomUtil.create("div", "carte-outils-colonne", ligneOutils);
+    colonneOutils.append(zoom.getContainer());
+    coinGauche.insertBefore(ligneOutils, coinGauche.firstChild);
+
+    // Coordonnées (ui/coordonnees.js)
+    new CoordonneesControl({ nether: String(pathname.data).startsWith("nether") }).addTo(map);
 
     // Spawn
     if (pathname.data != "endrya") {
@@ -446,10 +433,6 @@ window.createMap = function () {
     initCartographieEditor(map, pathname);
     // EDITOR END
     //===========================
-
-    map.on("mousemove", function (e) {
-      coordControl.update(Math.round(e.latlng.lng), Math.round(-e.latlng.lat));
-    });
 
     const makeHash = function () {
       let ret = "#x=" + params.x + "&z=" + params.z;

@@ -715,6 +715,10 @@ async function setupCartographieEditor(map, pathname) {
     dragMode: true,
     removalMode: true,
   });
+  // Boutons de dessin au style des boutons de zoom (ui/zoom.js) : mêmes classes, réglages dans minedmap.css
+  document.querySelectorAll(".leaflet-pm-toolbar a.leaflet-buttons-control-button").forEach((bouton) => {
+    bouton.classList.add("carte-outil", "carte-outil-dessin", "btn", "bg-base-200", "rounded-box", "rounded-3xl");
+  });
   map.pm.setGlobalOptions({
     layerGroup: editableLayer,
     markerStyle: { icon: CartographieMarkerIcon(defaultColor) },

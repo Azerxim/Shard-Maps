@@ -72,16 +72,13 @@
     <script src="/assets/scripts/layers/unifier.js"></script>
     <script src="/assets/scripts/ui/legende.js"></script>
     <script src="/assets/scripts/ui/outils.js"></script>
+    <script src="/assets/scripts/ui/zoom.js"></script>
+    <script src="/assets/scripts/ui/coordonnees.js"></script>
     <script src="/assets/scripts/pages/map.js"></script>
     <script src="/assets/scripts/ui/menu.js"></script>
   </head>
   <!-- carte-complete : réglages propres à cette page, dont la vue mobile (assets/css/minedmap.css) -->
   <body class="carte-complete">
-    <!-- Menu Date -->
-    <div class="menu-date menu-date-coin flex flex-row-reverse justify-end bg-base-200">
-      <span class="menu-date" id="maps_date"></span>
-    </div>
-
     <!-- Menu Options -->
     <div
       class="flex flex-row-reverse items-center flex-wrap-reverse gap-2 menu-option"
@@ -166,7 +163,6 @@
     <!-- JS -->
     <script type="text/javascript">
       createMap();
-      BuildDate();
       BuildMenu();
       BuildOptions();
       BuildButtons();

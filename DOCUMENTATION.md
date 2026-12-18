@@ -136,7 +136,8 @@ simplement les entrées absentes.
 
 ### `assets/data/maps.json`
 
-Écrit par le générateur : cartes disponibles par groupe, et date de génération.
+Écrit par le générateur : cartes disponibles par groupe, et date de génération. La date s'affiche en tête du menu
+de choix de la carte (« Rendu du … », `BuildMenu` de `ui/menu.js`) et sur la page « À propos ».
 
 ```json
 {
@@ -231,6 +232,8 @@ Shard-Maps/
 │       └── ui/
 │           ├── legende.js         # Légende des vues de la carte complète
 │           ├── outils.js          # Recherche « Aller à… » et règle de mesure (carte complète)
+│           ├── zoom.js            # Boutons de zoom (toutes les pages)
+│           ├── coordonnees.js     # Coordonnées en bas à gauche (carte complète et éditeur)
 │           └── menu.js            # Menu, thème clair/sombre, choix de la carte
 ├── scripts/map-generator/
 │   ├── run.sh                     # Lanceur (venv, verrou, journaux)
@@ -301,18 +304,31 @@ porter `recherche: [{ titre, type, detail, priorite }]`, que `drawJson` (`pages/
 l'élément de plus haute priorité l'emporte (une civilisation mène à sa capitale, un commerce à son siège). Dans la
 vue unifiée, un lieu d'un thème masqué réaffiche ce thème.
 
-**Zoom** (`ui/outils.js`, `ZoomOutilsControl`) : le zoom de Leaflet est remplacé, sur la carte complète, par deux
-boutons + et − au style des autres boutons de la carte, en colonne sous la règle, à une place fixe (la liste des
-résultats de la recherche s'ouvre à côté sans les déplacer). Un bouton est grisé au zoom le plus proche ou le plus
+**Zoom** (`ui/zoom.js`, `ZoomOutilsControl`) : le zoom de Leaflet est remplacé, sur toutes les pages (carte
+complète, éditeur, `embed`, `embedfull`, `locate`), par deux boutons + et − au style des autres boutons de la carte,
+à une place fixe : sous la règle sur la carte (la liste des résultats de la recherche s'ouvre à côté sans les
+déplacer), en haut à gauche dans l'éditeur, au-dessus des outils de dessin, et ailleurs. La vue mobile et
+tablette les masque sur la carte complète et l'éditeur seulement (zoom au pincement) ; les cartes intégrées et
+`locate` les gardent. Un bouton est grisé au zoom le plus proche ou le plus
 lointain ; Maj + clic avance de trois crans.
 
-**Vue mobile** (`assets/css/minedmap.css`, `body.carte-complete` d'`index.html`, écrans de 640 px ou moins) : la
-carte complète seulement, pas les cartes intégrées. Les boutons + et − disparaissent (zoom au pincement), la
+**Coordonnées** (`ui/coordonnees.js`, `CoordonneesControl`, carte complète et éditeur) : en bas à gauche, celles du
+curseur, ou du centre de la carte quand le curseur n'est pas dessus (et sur écran tactile) ; un clic copie « x z » ;
+dans le Nether, l'équivalent à la surface (× 8) s'y ajoute.
+
+**Vue mobile et tablette** (`assets/css/minedmap.css`, `body.carte-complete` d'`index.html` et d'`editor.html`,
+écrans de 1024 px ou moins) : les pages qui ont le menu du bas, la carte complète et l'éditeur ; pas les cartes
+intégrées ni `locate`. Sur tablette (641 à 1024 px), les boutons du bandeau sont regroupés au centre. Les boutons + et − disparaissent (zoom au pincement), la
 recherche prend la largeur entre la règle et le sélecteur de calques, et un seul panneau du haut est ouvert à la fois
 (recherche, légende ou sélecteur de calques : en ouvrir un referme les autres, `panneauxExclusifs` dans `pages/map.js`) ;
 la barre du bas tient sur une ligne avec des boutons en icônes seules (titre en infobulle) et les coordonnées passent
 juste au-dessus. Les encoches et la barre d'accueil des téléphones sont respectées (`viewport-fit=cover`). Sur écran
-tactile, une mire marque le centre de la carte, dont les coordonnées s'affichent en bas à gauche.
+tactile, une mire marque le centre de la carte, dont les coordonnées s'affichent en bas à gauche. Dans l'éditeur
+(`body.carte-editeur`), Retour, Enregistrer et Annuler rejoignent le bandeau du bas en icônes, à gauche des menus, et
+la phrase d'état prend sa propre ligne au-dessus. Ses outils de dessin (leaflet-geoman) prennent, sur tous les écrans,
+les classes des boutons de zoom (`carte-outil-dessin`, `editor/cartographie.js`) : boutons séparés en colonne, outil en
+cours à la couleur primaire, actions (Terminer, Annuler…) en boutons à droite ; la hauteur du bandeau est mesurée par `ui/menu.js`
+(`--hauteur-bandeau`) pour garder les coordonnées juste au-dessus.
 
 **Règle de mesure** (`ui/outils.js`, bouton règle au-dessus du zoom) : deux clics donnent la distance en blocs et le
 temps de trajet à pied et à cheval, réel et RP, avec les règles de l'outil « Distance et temps de trajet » du site

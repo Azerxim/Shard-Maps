@@ -1,18 +1,18 @@
-async function BuildDate() {
-  const response = await fetch("assets/data/maps.json", { cache: "no-store" });
-  const maps_data = await response.json();
-  console.log(maps_data);
-  const maps_date = document.getElementById("maps_date");
-  const txt = document.createTextNode(maps_data.date);
-  maps_date.appendChild(txt);
-}
-
 async function BuildMenu() {
   const pathname = parsePathName();
   const hash = parseHash();
   const maps = await fetch("assets/data/maps.json", { cache: "no-store" });
   const maps_data = await maps.json();
   const maps_menu = document.getElementById("Menu");
+
+  // Date du rendu des tuiles (maps.json), en tête du menu : elle porte sur le dessin du monde, pas sur les données
+  // de Shard API lues en direct
+  if (maps_data.date) {
+    const titre = document.createElement("li");
+    titre.className = "menu-title menu-rendu";
+    titre.textContent = "Rendu du " + maps_data.date;
+    maps_menu.appendChild(titre);
+  }
 
   for (var key in maps_data.vanilla) {
     var li = document.createElement("li");
@@ -235,3 +235,19 @@ function highlightLayerControlEditor() {
     layer.className += " bg-base-200";
   });
 }
+
+// Vue mobile : hauteur du bandeau du bas (#Options), pour poser les coordonnées juste au-dessus (--hauteur-bandeau,
+// assets/css/minedmap.css) ; elle change avec la phrase d'état de l'éditeur
+(function () {
+  function suivreBandeau() {
+    const bandeau = document.getElementById("Options");
+    if (!bandeau || !window.ResizeObserver) return;
+    const mesurer = () => {
+      document.documentElement.style.setProperty("--hauteur-bandeau", bandeau.offsetHeight + "px");
+    };
+    new ResizeObserver(mesurer).observe(bandeau);
+    mesurer();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", suivreBandeau);
+  else suivreBandeau();
+})();
