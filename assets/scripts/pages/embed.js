@@ -458,8 +458,8 @@ window.createMap = function () {
         break;
 
       case "unifier": {
-        // Carte intégrée : les thèmes de la vue unifiée réunis, sans sélecteur ni légende
-        const calques = await MarkersUnifier(pathname.data);
+        // Carte intégrée : les thèmes de la vue unifiée réunis, sans sélecteur ni légende (ni ceux masqués par défaut)
+        const calques = (await MarkersUnifier(pathname.data)).filter((c) => !c.masqueParDefaut);
         json = { polygons: calques.flatMap((c) => c.json.polygons), markers: calques.flatMap((c) => c.json.markers) };
         break;
       }

@@ -203,7 +203,7 @@ function highlightLayerControl() {
   );
   layer.className += " bg-base-200";
 
-  // Toutes les cases : la vue unifiée ajoute un calque par thème (civilisations, commerces)
+  // Toutes les cases : la vue unifiée ajoute un calque par thème (civilisations, commerces, guerres)
   document.querySelectorAll(
     "#map > div.leaflet-control-container > div.leaflet-top.leaflet-right > div > section > div.leaflet-control-layers-overlays > label > span > input"
   ).forEach((checkbox) => { checkbox.className += " checkbox checkbox-xs"; });

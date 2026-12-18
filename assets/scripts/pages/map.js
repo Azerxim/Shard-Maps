@@ -435,8 +435,11 @@ window.createMap = function () {
       params.light = parseInt(args["light"]);
       params.signs = parseInt(args["signs"] ?? "1");
       params.marker = (args["marker"] ?? "").split(",").map((i) => +i);
-      // Vue unifiée : thèmes masqués (civilisations, commerces)
-      params.masques = decodeURIComponent(args["masques"] ?? "").split(",").filter(Boolean);
+      // Vue unifiée : thèmes masqués (civilisations, commerces, guerres) ; sans &masques, ceux masqués par défaut
+      // (les guerres, layers/unifier.js) ; « &masques= » vide : tous les thèmes affichés
+      params.masques = "masques" in args
+        ? decodeURIComponent(args["masques"]).split(",").filter(Boolean)
+        : [...MASQUES_PAR_DEFAUT];
 
       if (isNaN(params.zoom)) params.zoom = 0;
       if (isNaN(params.x)) params.x = spawn.x;
@@ -452,6 +455,8 @@ window.createMap = function () {
       zoom: params.zoom,
       minZoom: -(mipmaps.length - 1),
       maxZoom: 5,
+      // Zoom remplacé par celui des outils (ui/outils.js), placé sous la règle
+      zoomControl: false,
       crs: L.CRS.Simple,
       maxBounds: [
         [-512 * (mipmaps[0].bounds.maxZ + 1), 512 * mipmaps[0].bounds.minX],
@@ -543,12 +548,16 @@ window.createMap = function () {
 
     if (json) drawJson(json, map);
 
-    // Outils (ui/outils.js) : tout en haut à gauche, sur une même ligne, la règle de mesure puis la recherche « Aller à… »
+    // Outils (ui/outils.js) : tout en haut à gauche, sur une même ligne, la règle de mesure (le zoom dessous) puis la
+    // recherche « Aller à… » ; la liste des résultats s'ouvre sous la recherche sans déplacer la règle ni le zoom
     const recherche = new RechercheControl().addTo(map);
     const regle = new MesureControl({ nether: String(pathname.data).startsWith("nether") }).addTo(map);
+    const zoom = new ZoomOutilsControl().addTo(map);
     const coin = recherche.getContainer().parentNode;
     const ligneOutils = L.DomUtil.create("div", "carte-outils-ligne");
-    ligneOutils.append(regle.getContainer(), recherche.getContainer());
+    const colonneOutils = L.DomUtil.create("div", "carte-outils-colonne", ligneOutils);
+    colonneOutils.append(regle.getContainer(), zoom.getContainer());
+    ligneOutils.append(recherche.getContainer());
     coin.insertBefore(ligneOutils, coin.firstChild);
 
     map.on("mousemove", function (e) {
@@ -565,8 +574,12 @@ window.createMap = function () {
       if (params.marker) {
         ret += `&marker=${params.marker[0]},${params.marker[1]}`;
       }
-      const masques = masquesActuels();
-      if (masques.length) ret += "&masques=" + masques.join(",");
+      // Les thèmes masqués, seulement s'ils diffèrent de ceux masqués par défaut (même vide : tout est affiché)
+      if (themesUnifies.size) {
+        const masques = masquesActuels();
+        const parDefaut = masques.length === MASQUES_PAR_DEFAUT.length && masques.every((cle) => MASQUES_PAR_DEFAUT.includes(cle));
+        if (!parDefaut) ret += "&masques=" + masques.join(",");
+      }
 
       return ret;
     };

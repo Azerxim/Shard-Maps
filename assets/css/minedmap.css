@@ -102,6 +102,15 @@ div.menu-date {
     padding: 0 10px;
 }
 
+/* Carte complète (index.html) : sans le zoom de Leaflet (remplacé par celui des outils), la date est fixée dans le
+   coin en haut à gauche, collée aux bords */
+div.menu-date.menu-date-coin {
+    position: fixed;
+    top: 0;
+    left: 0;
+    border-radius: 0 0 10px 0;
+}
+
 span.menu-date {
     font-size: 12px;
 }
@@ -129,10 +138,32 @@ span.menu-date {
     margin: 26px 0 0 10px;
 }
 
-.leaflet-top.leaflet-left .carte-outils-ligne > .leaflet-control {
+.leaflet-top.leaflet-left .carte-outils-ligne > .leaflet-control,
+.leaflet-top.leaflet-left .carte-outils-colonne > .leaflet-control {
     float: none;
     clear: none;
     margin: 0;
+}
+
+/* Règle puis zoom (+ et −) en colonne, à gauche de la recherche : leur place ne dépend pas de la liste des résultats */
+.leaflet-top.leaflet-left .carte-outils-colonne {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+}
+
+.leaflet-top.leaflet-left .carte-zoom {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+/* Bouton grisé au zoom le plus proche ou le plus lointain */
+.leaflet-container a.carte-outil.btn-disabled {
+    opacity: 0.45;
+    pointer-events: auto;
+    cursor: not-allowed;
 }
 
 /* Les résultats gardent la couleur du thème, pas celle des liens de Leaflet */

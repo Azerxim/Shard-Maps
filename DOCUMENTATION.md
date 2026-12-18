@@ -186,7 +186,7 @@ Paramètres dans l'ancre (`#`), mis à jour pendant la navigation :
 | `light=1`    | Calque d'illumination                   |
 | `signs=0`    | Masque les panneaux                     |
 | `marker=x,z` | Ouvre le panneau situé à cette position |
-| `masques=…`  | Vue unifiée : thèmes masqués (`civilisations`, `commerces`, séparés par des virgules) |
+| `masques=…`  | Vue unifiée : thèmes masqués (`civilisations`, `commerces`, `guerres`, séparés par des virgules) ; absent : `guerres` masqué par défaut ; vide (`masques=`) : tout affiché |
 
 ## Organisation du code
 
@@ -220,7 +220,7 @@ Shard-Maps/
 │       │   ├── alliances.js
 │       │   ├── guerres.js
 │       │   ├── troupes.js         # Troupes d'une guerre, reçues de la fiche qui intègre la carte
-│       │   └── unifier.js         # Vue unifiée : civilisations et commerces, légende
+│       │   └── unifier.js         # Vue unifiée : civilisations, commerces et guerres (masquées par défaut), légende
 │       ├── pages/                 # Un point d'entrée par page
 │       │   ├── map.js             # Carte complète (index.html)
 │       │   ├── embed.js           # Variantes intégrables
@@ -301,20 +301,27 @@ porter `recherche: [{ titre, type, detail, priorite }]`, que `drawJson` (`pages/
 l'élément de plus haute priorité l'emporte (une civilisation mène à sa capitale, un commerce à son siège). Dans la
 vue unifiée, un lieu d'un thème masqué réaffiche ce thème.
 
-**Règle de mesure** (`ui/outils.js`, bouton règle sous le zoom) : deux clics donnent la distance en blocs et le
+**Zoom** (`ui/outils.js`, `ZoomOutilsControl`) : le zoom de Leaflet est remplacé, sur la carte complète, par deux
+boutons + et − au style des autres boutons de la carte, en colonne sous la règle, à une place fixe (la liste des
+résultats de la recherche s'ouvre à côté sans les déplacer). Un bouton est grisé au zoom le plus proche ou le plus
+lointain ; Maj + clic avance de trois crans.
+
+**Règle de mesure** (`ui/outils.js`, bouton règle au-dessus du zoom) : deux clics donnent la distance en blocs et le
 temps de trajet à pied et à cheval, réel et RP, avec les règles de l'outil « Distance et temps de trajet » du site
 (ShardUI-2 `config/aides.js` : 1 bloc = 10 m dans le récit, un jour Minecraft = un jour RP ; valeurs recopiées en
 tête de `outils.js`, à garder identiques). Sur les cartes du Nether, l'équivalent à la surface (× 8) s'y ajoute. Un
 troisième clic commence une nouvelle mesure ; Échap ou le bouton la quittent. Pendant la mesure, les clics traversent
 marqueurs et zones.
 
-**Vue unifiée** (`layers/unifier.js`, `{dimension}-unifier`, lien « Carte » du site) : les calques Civilisations
-et Commerces réunis, chacun dans un calque Leaflet qu'on coche ou décoche dans le sélecteur de calques. Les guerres
-n'y figurent pas : elles restent dans leur propre vue (`{dimension}-guerres`). Une légende (repliée par
+**Vue unifiée** (`layers/unifier.js`, `{dimension}-unifier`, lien « Carte » du site) : les calques Civilisations,
+Commerces et Guerres réunis, chacun dans un calque Leaflet qu'on coche ou décoche dans le sélecteur de calques (les
+villes ne sont pas reprises du calque Guerres, déjà marquées par les civilisations). Le thème Guerres est **décoché
+par défaut** (`masqueParDefaut`) : on l'affiche depuis le sélecteur. Une légende (repliée par
 défaut) décrit les symboles des thèmes affichés, à partir des vraies icônes des marqueurs. Les thèmes
-masqués sont gardés dans l'ancre (`&masques=commerces`) pour partager la vue. Un thème dont le chargement
-échoue n'empêche pas les autres de s'afficher. En carte intégrée (`-embed-unifier`, `-embedfull-unifier`), les deux
-thèmes sont réunis, sans sélecteur ni légende.
+masqués sont gardés dans l'ancre quand ils diffèrent du réglage par défaut (`&masques=commerces,guerres`, ou
+`&masques=` vide quand tout est affiché) pour partager la vue. Un thème dont le chargement
+échoue n'empêche pas les autres de s'afficher. En carte intégrée (`-embed-unifier`, `-embedfull-unifier`), les
+civilisations et les commerces sont réunis, sans sélecteur ni légende, et sans les guerres.
 
 **Troupes d'une guerre** (`layers/troupes.js`, cartes intégrées `embed` et `embedfull` du calque Guerres) : les troupes
 ne sont visibles que de leur camp et des modérateurs RP, et la carte n'a pas de session. Elle ne les demande donc pas à
