@@ -82,6 +82,6 @@ const CoordonneesControl = L.Control.extend({
       this._minuteur = setTimeout(() => {
         this._copie.className = "carte-coords-copie fa-regular fa-copy";
       }, 1200);
-    });
+    }).catch(() => { }); // copie refusée par le navigateur (permission) : rien à afficher
   },
 });

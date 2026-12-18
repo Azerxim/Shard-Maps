@@ -38,24 +38,28 @@ async function fetchAlliancesPosts(world) {
 }
 
 function alliancePopup(entry, civilisation, ville) {
-  return `
-    <div class="flex flex-col gap-2">
-      <div class="flex flex-row gap-2">
-        <span>Alliance:</span>
-        <b>${escapeHtml(entry.alliance.title)}</b>
-      </div>
-      <div class="flex flex-row gap-2">
-        <span>Type:</span>
-        <span>${escapeHtml(entry.alliance.type)}</span>
-      </div>
-      <div class="flex flex-row gap-2">
-        <span>Civilisation:</span>
-        <span>${escapeHtml(civilisation.title)} (${escapeHtml(entry.role)})</span>
-      </div>
-      ${ville ? `<div class="flex flex-row gap-2"><span>Ville:</span><span>${escapeHtml(ville.title)}</span></div>` : ""}
-      <a href="${UI_BASE_URL}/alliance/${entry.alliance.id}" class="btn btn-secondary btn-sm" style="color: white;">Voir l'alliance</a>
-      <a href="${UI_BASE_URL}/civilisation/${civilisation.id}" class="btn btn-secondary btn-sm" style="color: white;">Voir la civilisation</a>
-    </div>`;
+  const allianceUrl = `${UI_BASE_URL}/alliance/${entry.alliance.id}`;
+  const civUrl = `${UI_BASE_URL}/civilisation/${civilisation.id}`;
+  const membres = (entry.membres || []).map((membre) => ficheLigne({
+    point: CivilisationColor(membre.civilisation),
+    texte: membre.civilisation.title,
+    lien: `${UI_BASE_URL}/civilisation/${membre.civilisation.id}`,
+    fin: membre.role,
+  }));
+  return fichePopup({
+    couleur: entry.alliance.color || "#6b7280",
+    icone: entry.alliance.type === "Militaire" ? "fa-solid fa-shield-halved" : "fa-solid fa-handshake",
+    surtitre: `Alliance ${String(entry.alliance.type || "").toLowerCase()}${ville ? ` · ${ville.title}` : ""}`.trim(),
+    titre: entry.alliance.title,
+    lien: allianceUrl,
+    pastilles: membres.length > 1 ? [] : [fichePastille({ texte: `${civilisation.title} (${entry.role})`, point: CivilisationColor(civilisation) })],
+    contenu: membres.length > 1 ? `<div class="fiche-liste">${membres.join("")}</div>` : "",
+    pied: ville ? ficheCoordonnees(ville.x, ville.z) : "",
+    actions: [
+      { texte: "Voir l'alliance", lien: allianceUrl, principal: true },
+      { texte: "Civilisation", lien: civUrl },
+    ],
+  });
 }
 
 async function MarkersAlliances(world) {

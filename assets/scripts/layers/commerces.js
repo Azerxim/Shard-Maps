@@ -11,6 +11,8 @@
  */
 
 var ZoneCommercialeDefaultColor = "#e3a82b";
+// En-tête des fiches de magasin : la couleur de leur marqueur (ShopIcon, « purple » d'AwesomeMarkers)
+var MagasinCouleur = "#8932b8";
 var JoursSemaine = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
 
 // [5] → « le samedi » ; [2, 5] → « le mercredi et le samedi » (même règle que ShardUI-2, config/marches.js)
@@ -90,21 +92,21 @@ async function MarkersCommerces(world) {
       if (magasin.x == null || magasin.z == null) continue;
 
       const ville = datas.villes.get(magasin.ville_id);
-      popup = `
-        <div class="flex flex-col gap-2">
-          <div class="flex flex-row gap-2">
-            <span>Commerce:</span>
-            <b>${escapeHtml(commerce.title)}</b>
-          </div>
-          <div class="flex flex-row gap-2">
-            <span>${magasin.is_siege ? "Siège" : "Magasin"}:</span>
-            <span>${escapeHtml(magasin.title)}</span>
-          </div>
-          ${ville ? `<div class="flex flex-row gap-2"><span>Ville:</span><span>${escapeHtml(ville.title)}</span></div>` : ""}
-          ${fondateur ? `<div class="flex flex-row gap-2"><span>Fondateur:</span><span>${escapeHtml(fondateur.full_name || fondateur.username)}</span></div>` : ""}
-          ${magasin.description ? `<span>${escapeHtml(magasin.description)}</span>` : ""}
-          <a href="${UI_BASE_URL}/commerce/${commerce.id}" class="btn btn-secondary btn-sm" style="color: white;">Voir le commerce</a>
-        </div>`;
+      const commerceUrl = `${UI_BASE_URL}/commerce/${commerce.id}`;
+      popup = fichePopup({
+        couleur: MagasinCouleur,
+        icone: magasin.is_siege ? "fa-solid fa-building-columns" : "fa-solid fa-shop",
+        surtitre: `${magasin.is_siege ? "Siège" : "Magasin"} · ${commerce.title}`,
+        titre: magasin.title,
+        lien: commerceUrl,
+        pastilles: [
+          ville && fichePastille({ texte: ville.title, icone: "fa-solid fa-city" }),
+          fondateur && fichePastille({ texte: fondateur.full_name || fondateur.username, icone: "fa-solid fa-user", titre: "Fondateur du commerce" }),
+        ],
+        contenu: magasin.description ? `<p class="fiche-texte">${escapeHtml(magasin.description)}</p>` : "",
+        pied: ficheCoordonnees(magasin.x, magasin.z),
+        actions: [{ texte: "Voir le commerce", lien: commerceUrl, principal: true }],
+      });
       tooltip = `<b class="">${escapeHtml(commerce.title)} - ${escapeHtml(magasin.title)}</b>`;
 
       markers.push({
@@ -145,21 +147,22 @@ async function MarkersCommerces(world) {
     const marche = datas.jours.get(zone.id);
     const ouverture = marche ? [joursTexte(marche.jours) && `Ouvert ${joursTexte(marche.jours)}`, marche.horaires].filter(Boolean).join(", ") : "";
     const liste = dedans.length
-      ? `<ul style="margin:0;padding-left:1.1rem;list-style:disc">${dedans.map(({ commerce, magasin }) => `<li><a href="${UI_BASE_URL}/commerce/${commerce.id}" class="link">${escapeHtml(magasin.title)}</a> (${escapeHtml(commerce.title)})</li>`).join("")}</ul>`
-      : "<i>Aucune boutique pour l'instant.</i>";
-    popup = `
-      <div class="flex flex-col gap-2">
-        <div class="flex flex-row gap-2">
-          <span>Zone commerciale:</span>
-          <b>${escapeHtml(zone.title || "Sans nom")}</b>
-        </div>
-        ${zone.description ? `<span>${escapeHtml(zone.description)}</span>` : ""}
-        ${ouverture ? `<span><b>${escapeHtml(ouverture)}</b></span>` : ""}
-        ${ville ? `<div class="flex flex-row gap-2"><span>Ville:</span><span>${escapeHtml(ville.title)}</span></div>` : ""}
-        <div class="flex flex-col gap-1"><span>Boutiques (${dedans.length}):</span>${liste}</div>
-        ${ville ? `<a href="${UI_BASE_URL}/civilisation/${ville.civilisation_id}/ville/${ville.id}" class="btn btn-secondary btn-sm" style="color: white;">Voir la ville</a>` : ""}
-      </div>`;
+      ? `<div class="fiche-liste">${dedans.map(({ commerce, magasin }) => ficheLigne({ point: MagasinCouleur, texte: magasin.title, lien: `${UI_BASE_URL}/commerce/${commerce.id}`, fin: commerce.title })).join("")}</div>`
+      : `<p class="fiche-texte">Aucune boutique ne s'y est encore installée.</p>`;
     const color = zone.color || ZoneCommercialeDefaultColor;
+    const villeUrl = ville ? `${UI_BASE_URL}/civilisation/${ville.civilisation_id}/ville/${ville.id}` : "";
+    popup = fichePopup({
+      couleur: color,
+      icone: "fa-solid fa-store",
+      surtitre: ville ? `Zone commerciale · ${ville.title}` : "Zone commerciale",
+      titre: zone.title || "Sans nom",
+      pastilles: [
+        fichePastille({ valeur: dedans.length, texte: dedans.length > 1 ? "boutiques" : "boutique", icone: "fa-solid fa-shop" }),
+        ouverture && fichePastille({ texte: ouverture, icone: "fa-regular fa-clock" }),
+      ],
+      contenu: (zone.description ? `<p class="fiche-texte">${escapeHtml(zone.description)}</p>` : "") + liste,
+      actions: [ville && { texte: "Voir la ville", lien: `${villeUrl}#marches`, principal: true }],
+    });
     const tooltip = `<b class="">${escapeHtml(zone.title || "Zone commerciale")} · ${dedans.length} boutique${dedans.length > 1 ? "s" : ""}</b>`;
     polygons.push({
       type: zone.shape_type,
@@ -188,18 +191,19 @@ async function MarkersCommerces(world) {
   // Foires à venir ou en cours : dans leur zone commerciale, sinon au centre de la ville
   for (const foire of datas.foires) {
     const ville = foire.ville;
-    popup = `
-      <div class="flex flex-col gap-2">
-        <div class="flex flex-row gap-2">
-          <span>Foire:</span>
-          <b>${escapeHtml(foire.title)}</b>
-        </div>
-        <span>${escapeHtml(periodeFoire(foire))}${foire.horaires ? `, ${escapeHtml(foire.horaires)}` : ""}</span>
-        ${ville ? `<div class="flex flex-row gap-2"><span>Ville:</span><span>${escapeHtml(ville.title)}</span></div>` : ""}
-        ${foire.zone ? `<div class="flex flex-row gap-2"><span>Lieu:</span><span>${escapeHtml(foire.zone.title || "Zone commerciale")}</span></div>` : ""}
-        ${foire.description ? `<span>${escapeHtml(foire.description)}</span>` : ""}
-        ${ville ? `<a href="${UI_BASE_URL}/civilisation/${ville.civilisation_id}/ville/${ville.id}#marches" class="btn btn-secondary btn-sm" style="color: white;">Voir la ville</a>` : ""}
-      </div>`;
+    popup = fichePopup({
+      couleur: FoireColor,
+      icone: "fa-solid fa-tents",
+      surtitre: ville ? `Foire · ${ville.title}` : "Foire",
+      titre: foire.title,
+      pastilles: [
+        fichePastille({ texte: `${periodeFoire(foire)}${foire.horaires ? `, ${foire.horaires}` : ""}`, icone: "fa-regular fa-calendar" }),
+        foire.zone && fichePastille({ texte: foire.zone.title || "Zone commerciale", icone: "fa-solid fa-store" }),
+      ],
+      contenu: foire.description ? `<p class="fiche-texte">${escapeHtml(foire.description)}</p>` : "",
+      pied: ficheCoordonnees(foire.x, foire.z),
+      actions: [ville && { texte: "Voir la ville", lien: `${UI_BASE_URL}/civilisation/${ville.civilisation_id}/ville/${ville.id}#marches`, principal: true }],
+    });
     markers.push({
       type: "Markers",
       dbid: foire.id,

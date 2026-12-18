@@ -276,7 +276,7 @@ carte affichée. Les liens des popups pointent vers `UI_BASE_URL`.
 
 | Calque        | Script                    | Données                                                   | Affichage                                                                                     |
 | ------------- | ------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Civilisations | `layers/civilisations.js` | civilisations, villes, quartiers, cartographie, habitants | Marqueurs, frontières des villes et quartiers, popups avec population et nombre d'habitants   |
+| Civilisations | `layers/civilisations.js` | civilisations, villes, quartiers, cartographie, habitants | Marqueurs, frontières des villes et quartiers, popups avec habitants (UC), soldats (UM), religion majoritaire et personnages résidents   |
 | Commerces     | `layers/commerces.js`     | commerces et magasins, cartographie `commerciale`         | Magasins, icône propre pour le siège ; zones commerciales des villes publiques avec la liste de leurs boutiques (magasins situés à l'intérieur) et leurs jours de marché ; foires à venir (`/marches/list`, icône `festival`) |
 | Religions     | `layers/religions.js`     | religions et leur présence                                | Villes à la couleur de la religion majoritaire, répartition dans la popup, gris sans religion |
 | Alliances     | `layers/alliances.js`     | `/alliances/list`                                         | Villes et frontières aux couleurs de l'alliance (militaire en priorité)                       |
@@ -286,6 +286,14 @@ carte affichée. Les liens des popups pointent vers `UI_BASE_URL`.
 Alliances, Religions, Guerres) affiche une légende en haut à droite, sous le sélecteur de calques, repliée par
 défaut (un clic sur « Légende » l'ouvre). Ses symboles sont dessinés à partir des vraies icônes des marqueurs. Les cartes
 intégrées (`embed`, `embedfull`), `locate` et l'éditeur n'en ont pas.
+
+**Popups « fiche »** : toutes les popups suivent un même modèle, `fichePopup` (`core/functions.js`), mis en forme
+dans `assets/css/minedmap.css` (section « Popups « fiche » ») : en-tête teinté de la couleur de la civilisation (ou de
+la religion, de l'alliance, du camp) avec son icône, un surtitre (« Capitale · Duché d'Aldeval ») et le nom ; des
+pastilles (`fichePastille` : habitants, soldats, religion majoritaire…) ; le contenu (texte, listes `ficheLigne`,
+barre des religions) ; un pied avec les coordonnées copiables d'un clic (`ficheCoordonnees`) ; une action principale
+dorée et une secondaire. Les habitants viennent de `villes.population` (UC du score RP), les soldats de
+`/score-rp/armees`. Sur téléphone, les boutons font au moins 48 px de haut.
 
 **Descriptions des fiches** : les popups d'une ville affichent son **introduction** (`introduction` de l'API, quelques
 phrases en texte brut saisies dans la fenêtre « Modifier » de la ville sur le site, `introductionPopup`), suivie d'un
@@ -577,7 +585,6 @@ consultent sur `/admin/monde` du site.
 | Mesure                                  | Source                                                                                                                              |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | Présence des joueurs                    | `InhabitedTime` de chaque chunk (`region/*.mca`)                                                                                    |
-| Population d'une ville ou d'un quartier | Tous les lits des chunks dont au moins un bloc est à l'intérieur de ses frontières (sinon d'un rayon autour de son point), sans seuil de présence ; chaque lit est repéré par sa tête dans la palette des sections |
 | Villageois et entités                   | `entities/*.mca`                                                                                                                    |
 | Joueurs                                 | `playerdata/*.dat` (position, lit, niveau, mode de jeu), `stats/*.json` (temps de jeu, morts, distance, échanges, élevage, pêche, craft…) |
 | Pseudos                                 | `usercache.json` du serveur ; côté API, compte lié ou playerdb.co                                                                   |
@@ -587,9 +594,9 @@ Le script lit d'abord sur Shard-API les civilisations, villes, quartiers, dimens
 rattache chaque dimension à un dossier du monde via le `link` de la dimension et `maps.config.json`. Les
 civilisations reprennent la somme de leurs villes. La lecture NBT est faite par `mcworld.py`, sans dépendance.
 
-**Chaque relevé remplace la population des villes et quartiers du site.** Les villes d'une dimension absente de
-la sauvegarde ne sont pas touchées. Sans frontières tracées, la mesure au rayon est approximative : tracer les
-frontières dans l'éditeur rend la mesure fiable.
+Le relevé ne compte plus les lits et ne touche plus à la population des villes : elle vient du score RP déclaré
+sur le site (unités civiles des bâtiments). Sans frontières tracées, la présence d'une ville est mesurée dans un
+rayon autour de son point, ce qui est approximatif : tracer les frontières dans l'éditeur rend la mesure fiable.
 
 | Commande                                | Effet                                          |
 | --------------------------------------- | ---------------------------------------------- |

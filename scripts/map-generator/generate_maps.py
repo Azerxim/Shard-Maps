@@ -8,7 +8,7 @@ Adapté de MinedMap Viewer Generator (https://github.com/Azerxim/MinedMap-Viewer
 - les cartes sont générées de façon incrémentale dans work/output puis publiées dans assets/data ;
 - maps.json est mis à jour sans écraser les entrées existantes ;
 - une carte en erreur garde ses anciennes tuiles, les autres sont quand même publiées ;
-- les statistiques du monde (présence, population, joueurs) sont relevées puis envoyées à Shard-API
+- les statistiques du monde (présence, villageois, joueurs) sont relevées puis envoyées à Shard-API
   (world_stats.py, désactivable avec --no-stats, ignoré quand Shard-API ne répond pas) ;
 - mondes Minecraft 26.x (dimensions/minecraft/<dimension>, players/) : copiés dans la disposition classique
   (region, DIM-1, playerdata) que MinedMap et world_stats lisent, et level.dat complété de SpawnX/Y/Z ;

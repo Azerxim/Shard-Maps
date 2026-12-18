@@ -58,67 +58,70 @@ async function fetchGuerresPosts(world) {
   };
 }
 
+// Couleur des camps dans les fiches (mêmes teintes que les pastilles de troupes, troupes.js)
+const GUERRE_CAMPS = { attaquant: { label: "attaquant", couleur: "#dc2626" }, defenseur: { label: "défenseur", couleur: "#2563eb" } };
+
+// Guerres en cours d'une ville ou d'une cible, une ligne chacune vers sa fiche
+function guerresLignes(guerres) {
+  return guerres.length
+    ? `<div class="fiche-liste">${guerres.map((guerre) => ficheLigne({ point: GUERRE_ZONE_COLORS.en_cours, texte: guerre.title, lien: `${UI_BASE_URL}/guerre/${guerre.id}`, fin: "en cours" })).join("")}</div>`
+    : "";
+}
+
 function destructiblePopup(element, { ville, civilisation }, guerres) {
   const genre = element.shape_type === "Marker" ? "Bâtiment" : "Zone";
-  const menaces = guerres.length
-    ? `<div class="flex flex-row gap-2"><span>Menacé:</span><span>${guerres.map((guerre) => `<a href="${UI_BASE_URL}/guerre/${guerre.id}" class="link">${escapeHtml(guerre.title)}</a>`).join(", ")}</span></div>`
-    : "";
-  return `
-    <div class="flex flex-col gap-2">
-      <div class="flex flex-row gap-2">
-        <span>${genre} destructible:</span>
-        <b>${escapeHtml(element.title || (genre === "Bâtiment" ? "Bâtiment sans nom" : "Zone sans nom"))}</b>
-      </div>
-      ${element.description ? `<span>${escapeHtml(element.description)}</span>` : ""}
-      <div class="flex flex-row gap-2">
-        <span>Ville:</span>
-        <span>${escapeHtml(ville.title)} (${escapeHtml(civilisation.title)})</span>
-      </div>
-      ${menaces}
-      <a href="${UI_BASE_URL}/civilisation/${civilisation.id}/ville/${ville.id}" class="btn btn-secondary btn-sm" style="color: white;">Voir la ville</a>
-    </div>`;
+  const villeUrl = `${UI_BASE_URL}/civilisation/${civilisation.id}/ville/${ville.id}`;
+  return fichePopup({
+    couleur: element.color || DestructibleDefaultColor,
+    icone: "fa-solid fa-fire",
+    surtitre: `${genre} destructible · ${ville.title}`,
+    titre: element.title || (genre === "Bâtiment" ? "Bâtiment sans nom" : "Zone sans nom"),
+    pastilles: [
+      fichePastille({ texte: civilisation.title, point: CivilisationColor(civilisation) }),
+      guerres.length > 0 && fichePastille({ texte: "Menacé", icone: "fa-solid fa-triangle-exclamation", titre: "Sa civilisation est engagée dans une guerre en cours" }),
+    ],
+    contenu: (element.description ? `<p class="fiche-texte">${escapeHtml(element.description)}</p>` : "") + guerresLignes(guerres),
+    actions: [{ texte: "Voir la ville", lien: villeUrl, principal: true }],
+  });
 }
 
 function villeGuerrePopup({ ville, civilisation }, guerres) {
-  const enGuerre = guerres.length
-    ? `<div class="flex flex-row gap-2"><span>En guerre:</span><span>${guerres.map((guerre) => `<a href="${UI_BASE_URL}/guerre/${guerre.id}" class="link">${escapeHtml(guerre.title)}</a>`).join(", ")}</span></div>`
-    : "";
-  return `
-    <div class="flex flex-col gap-2">
-      <div class="flex flex-row gap-2">
-        <span>Ville:</span>
-        <b>${escapeHtml(ville.title)}</b>
-      </div>
-      <div class="flex flex-row gap-2">
-        <span>Civilisation:</span>
-        <span>${escapeHtml(civilisation.title)}</span>
-      </div>
-      ${enGuerre}
-      <a href="${UI_BASE_URL}/civilisation/${civilisation.id}/ville/${ville.id}" class="btn btn-secondary btn-sm" style="color: white;">Voir la ville</a>
-    </div>`;
-}
-
-function guerreCampLeader(camp) {
-  const leader = (camp || []).find((b) => b.is_leader);
-  return leader ? leader.entite.title : "?";
+  const villeUrl = `${UI_BASE_URL}/civilisation/${civilisation.id}/ville/${ville.id}`;
+  return fichePopup({
+    couleur: CivilisationColor(civilisation),
+    icone: ville.is_capital ? "fa-solid fa-crown" : "fa-solid fa-city",
+    surtitre: `${ville.is_capital ? "Capitale" : "Ville"} · ${civilisation.title}`,
+    titre: ville.title,
+    lien: villeUrl,
+    pastilles: [
+      guerres.length > 0
+        ? fichePastille({ valeur: guerres.length, texte: guerres.length > 1 ? "guerres en cours" : "guerre en cours", icone: "fa-solid fa-shield-halved" })
+        : fichePastille({ texte: "En paix", icone: "fa-solid fa-dove" }),
+    ],
+    contenu: guerresLignes(guerres),
+    pied: ficheCoordonnees(ville.x, ville.z),
+    actions: [{ texte: "Voir la ville", lien: villeUrl, principal: true }],
+  });
 }
 
 function guerrePopup(entry, zone) {
   const guerre = entry.guerre;
-  return `
-    <div class="flex flex-col gap-2">
-      <div class="flex flex-row gap-2">
-        <span>Guerre:</span>
-        <b>${escapeHtml(guerre.title)}</b>
-      </div>
-      <div class="flex flex-row gap-2">
-        <span>${guerre.status === "terminee" ? "Terminée" : "En cours"}:</span>
-        <span>${escapeHtml(guerreCampLeader(entry.camps.attaquant))} contre ${escapeHtml(guerreCampLeader(entry.camps.defenseur))}</span>
-      </div>
-      ${zone.title && zone.title !== guerre.title ? `<b>${escapeHtml(zone.title)}</b>` : ""}
-      ${zone.description ? `<span>${escapeHtml(zone.description)}</span>` : ""}
-      <a href="${UI_BASE_URL}/guerre/${guerre.id}" class="btn btn-secondary btn-sm" style="color: white;">Voir la guerre</a>
-    </div>`;
+  const terminee = guerre.status === "terminee";
+  const camps = ["attaquant", "defenseur"].flatMap((camp) =>
+    (entry.camps[camp] || [])
+      .filter((belligerant) => belligerant.status === "engage" || belligerant.is_leader)
+      .map((belligerant) => ficheLigne({ point: GUERRE_CAMPS[camp].couleur, texte: belligerant.entite.title, fin: GUERRE_CAMPS[camp].label })));
+  const guerreUrl = `${UI_BASE_URL}/guerre/${guerre.id}`;
+  return fichePopup({
+    couleur: terminee ? GUERRE_ZONE_COLORS.terminee : zone.color || GUERRE_ZONE_COLORS.en_cours,
+    icone: "fa-solid fa-flag",
+    surtitre: `${zone.title && zone.title !== guerre.title ? zone.title : "Champ de bataille"} · ${terminee ? "terminée" : "en cours"}`,
+    titre: guerre.title,
+    lien: guerreUrl,
+    contenu: (camps.length ? `<div class="fiche-liste">${camps.join("")}</div>` : "")
+      + (zone.description ? `<p class="fiche-texte">${escapeHtml(zone.description)}</p>` : ""),
+    actions: [{ texte: "Voir la guerre", lien: guerreUrl, principal: true }],
+  });
 }
 
 async function MarkersGuerres(world) {

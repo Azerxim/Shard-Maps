@@ -74,20 +74,30 @@ function troupesDepart(depart, couleur, troupe) {
     .bindTooltip(`<b>Départ : ${escapeHtml(troupe.ville.title)}</b>`, { className: "bg-base-100" });
 }
 
+// Ligne d'une troupe dans sa fiche : nom, effectif, et pour des mercenaires leur civilisation et leur employeur
 function troupesLigne(troupe) {
-  const mercenaires = troupe.mercenaire
-    ? ` · mercenaires de ${escapeHtml(troupe.civilisation || "?")} au service de ${escapeHtml(troupe.employeur || "?")}`
-    : troupe.civilisation ? ` · ${escapeHtml(troupe.civilisation)}` : "";
-  return `<li><b>${escapeHtml(troupe.title)}</b> : ${troupe.effectif} soldat${troupe.effectif > 1 ? "s" : ""}${mercenaires}</li>`;
+  const origine = troupe.mercenaire
+    ? `mercenaires de ${troupe.civilisation || "?"} au service de ${troupe.employeur || "?"}`
+    : troupe.civilisation || "";
+  return `<div class="fiche-ligne"><b>${escapeHtml(troupe.title)}</b><span class="fiche-ligne-fin">${escapeHtml(`${troupe.effectif} soldat${troupe.effectif > 1 ? "s" : ""}`)}</span></div>`
+    + (origine ? `<div class="fiche-texte" style="font-size: 0.8rem; margin-top: -0.25rem;">${escapeHtml(origine)}</div>` : "");
 }
 
-function troupesPopup(titre, troupes, details = "") {
-  return `
-    <div class="flex flex-col gap-2">
-      <b>${titre}</b>
-      ${details ? `<span>${details}</span>` : ""}
-      <ul class="list-disc pl-4">${troupes.map(troupesLigne).join("")}</ul>
-    </div>`;
+// Fiche d'un groupe de troupes d'un camp : sur un champ de bataille ou en marche (textes bruts, échappés ici)
+function troupesPopup({ camp, surtitre, titre, troupes, details = "", icone = "fa-solid fa-people-group" }) {
+  const total = troupes.reduce((somme, troupe) => somme + (troupe.effectif || 0), 0);
+  return fichePopup({
+    couleur: TROUPES_COULEURS[camp] || "#6b7280",
+    icone: icone,
+    surtitre: surtitre,
+    titre: titre,
+    pastilles: [
+      fichePastille({ valeur: total, texte: total > 1 ? "soldats" : "soldat", icone: "fa-solid fa-shield-halved" }),
+      troupes.length > 1 && fichePastille({ valeur: troupes.length, texte: "troupes" }),
+    ],
+    contenu: (details ? `<p class="fiche-texte">${escapeHtml(details)}</p>` : "")
+      + `<div class="fiche-liste">${troupes.map(troupesLigne).join("")}</div>`,
+  });
 }
 
 function troupesDessiner(groupe, zones, troupes) {
@@ -118,7 +128,7 @@ function troupesDessiner(groupe, zones, troupes) {
     L.marker(centre(zone.id), { icon: troupesIcon(camp, total, "fa-people-group", decalage), zIndexOffset: 1000 })
       .addTo(groupe)
       .bindTooltip(`<b>${TROUPES_CAMPS[camp] || camp} · ${total} soldat${total > 1 ? "s" : ""}</b>`, { className: "bg-base-100" })
-      .bindPopup(troupesPopup(`${TROUPES_CAMPS[camp] || camp} sur ${escapeHtml(nomZone)}`, liste), { className: "customPopup" });
+      .bindPopup(troupesPopup({ camp, surtitre: `${TROUPES_CAMPS[camp] || camp} · champ de bataille`, titre: nomZone, troupes: liste }), { className: "customPopup" });
   }
 
   // En mouvement : flèche de la ville d'origine vers la destination, ou marqueur près de la ville sans destination
@@ -132,18 +142,19 @@ function troupesDessiner(groupe, zones, troupes) {
       troupesDepart(depart, couleur, troupe).addTo(groupe);
       troupesPointe(depart, arrivee, couleur).addTo(groupe);
       const position = [depart[0] + (arrivee[0] - depart[0]) * 0.6, depart[1] + (arrivee[1] - depart[1]) * 0.6];
-      const destination = escapeHtml(zonesParId.get(troupe.zone_id).title || "un champ de bataille");
+      const nomDestination = zonesParId.get(troupe.zone_id).title || "un champ de bataille";
+      const destination = escapeHtml(nomDestination);
       L.marker(position, { icon: troupesIcon(troupe.camp, troupe.effectif, "fa-person-hiking"), zIndexOffset: 900 })
         .addTo(groupe)
         .bindTooltip(`<b>${escapeHtml(troupe.title)} → ${destination}</b>`, { className: "bg-base-100" })
-        .bindPopup(troupesPopup(`En marche vers ${destination}`, [troupe], `Partie de ${escapeHtml(troupe.ville.title)}`), { className: "customPopup" });
+        .bindPopup(troupesPopup({ camp: troupe.camp, surtitre: `${TROUPES_CAMPS[troupe.camp] || troupe.camp} · en marche`, titre: `Vers ${nomDestination}`, troupes: [troupe], details: `Partie de ${troupe.ville.title}`, icone: "fa-solid fa-person-hiking" }), { className: "customPopup" });
     } else if (depart || arrivee) {
       const lieu = depart || arrivee;
-      const details = depart ? `Partie de ${escapeHtml(troupe.ville.title)}, destination non annoncée` : "Point de départ inconnu";
+      const details = depart ? `Partie de ${troupe.ville.title}, destination non annoncée` : "Point de départ inconnu";
       L.marker(lieu, { icon: troupesIcon(troupe.camp, `${troupe.effectif} ?`, "fa-person-hiking", 1), zIndexOffset: 900 })
         .addTo(groupe)
         .bindTooltip(`<b>${escapeHtml(troupe.title)} · en marche</b>`, { className: "bg-base-100" })
-        .bindPopup(troupesPopup("En marche", [troupe], details), { className: "customPopup" });
+        .bindPopup(troupesPopup({ camp: troupe.camp, surtitre: `${TROUPES_CAMPS[troupe.camp] || troupe.camp} · en marche`, titre: troupe.title, troupes: [troupe], details, icone: "fa-solid fa-person-hiking" }), { className: "customPopup" });
     }
   }
 }

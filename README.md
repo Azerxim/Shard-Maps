@@ -112,12 +112,11 @@ Trois sources de monde possibles :
 | Mesure                 | Source dans la sauvegarde                                                                            |
 | ---------------------- | ---------------------------------------------------------------------------------------------------- |
 | Présence des joueurs   | `InhabitedTime` de chaque chunk (`region/*.mca`)                                                     |
-| Population d'une ville | lits posés dans les chunks fréquentés, à l'intérieur de ses frontières                               |
 | Villageois et entités  | `entities/*.mca`                                                                                     |
 | Joueurs                | `playerdata/*.dat` (position, lit, niveau) et `stats/*.json` (temps de jeu, morts, distance)         |
 | Pseudos                | `usercache.json` du serveur, sinon le compte Minecraft lié sur le site, sinon playerdb.co (côté API) |
 
-La population est le nombre de lits posés dans les chunks dont au moins un bloc est à l'intérieur des frontières du lieu, sans seuil de présence : chaque lit est repéré par sa tête, lue dans la palette des blocs, ce qui fonctionne quelle que soit la version de Minecraft. Un chunk à cheval sur la frontière apporte donc tous ses lits. Un village généré par le jeu à l'intérieur des frontières est donc compté. **À chaque relevé, la population des villes et des quartiers du site est remplacée par cette mesure** (une valeur saisie à la main ne survit donc pas au relevé suivant) ; les villes d'une dimension absente de la sauvegarde ne sont pas touchées, et la valeur précédente reste consultable dans le relevé. Une ville sans frontières tracées sur la carte est mesurée dans un rayon autour de son point, ce que la page d'administration signale : **tracer les frontières est ce qui rend la mesure fiable**.
+Le relevé ne compte plus les lits et ne modifie plus la population des villes : depuis la refonte du score RP, la population d'une ville est le total des unités civiles (UC) de ses bâtiments, déclarés sur le site. Une ville sans frontières tracées sur la carte est mesurée (présence, villageois, joueurs) dans un rayon autour de son point, ce que la page d'administration signale : **tracer les frontières est ce qui rend la mesure fiable**.
 
 ```bash
 npm run maps:stats                               # relever sans regénérer les cartes (monde repris par SFTP)

@@ -18,18 +18,25 @@ function shardApiGetOptional(path, fallback) {
   });
 }
 
-// Ligne « Habitants » des popups : personnages dont la résidence est cette ville ou ce quartier
+// Mention du pied des fiches : personnages dont la résidence est cette ville ou ce quartier
 function habitantsLine(count) {
   if (!count) return "";
-  return `
-        <div class="flex flex-row gap-2">
-          <span>Habitants:</span>
-          <span>${count} personnage${count > 1 ? "s" : ""}</span>
-        </div>`;
+  return `<span>${count} personnage${count > 1 ? "s" : ""} y réside${count > 1 ? "nt" : ""}</span>`;
+}
+
+// Pastilles d'une ville : habitants (unités civiles du score RP), soldats (unités militaires), religion majoritaire
+function villePastilles(ville, soldats) {
+  const habitants = Number(ville.population) || 0;
+  const religion = [...(ville.religions || [])].sort((a, b) => (b.influence ?? 0) - (a.influence ?? 0))[0];
+  return [
+    habitants > 0 && fichePastille({ valeur: habitants, texte: habitants > 1 ? "habitants" : "habitant", icone: "fa-solid fa-people-group", titre: "Unités civiles des bâtiments de la ville (score RP)" }),
+    soldats > 0 && fichePastille({ valeur: soldats, texte: soldats > 1 ? "soldats" : "soldat", icone: "fa-solid fa-shield-halved", titre: "Unités militaires de la ville (score RP)" }),
+    religion && fichePastille({ texte: religion.title, point: ReligionColor(religion), titre: `Religion majoritaire (${Number(religion.influence ?? 0).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %)` }),
+  ];
 }
 
 async function fetchCivilisationsPosts(world) {
-  const [civilisations, cartographies, dimensions, currentUser, quartiers, habitantsVilles, habitantsQuartiers] =
+  const [civilisations, cartographies, dimensions, currentUser, quartiers, habitantsVilles, habitantsQuartiers, armees] =
     await Promise.all([
       shardApiGet("/civilisations/list?limit=1000"),
       shardApiGet("/cartographie/list?limit=1000"),
@@ -39,6 +46,8 @@ async function fetchCivilisationsPosts(world) {
       // { id de la ville (ou du quartier): nombre de personnages }
       shardApiGetOptional("/personnages/habitants/ville", {}),
       shardApiGetOptional("/personnages/habitants/quartier", {}),
+      // { id de la ville: soldats } (score RP)
+      shardApiGetOptional("/score-rp/armees", {}),
     ]);
 
   const dimension = dimensions.find(
@@ -62,6 +71,7 @@ async function fetchCivilisationsPosts(world) {
     dimension: dimension,
     quartiers: quartiers.filter((quartier) => quartier.is_public !== false),
     habitants: { villes: habitantsVilles || {}, quartiers: habitantsQuartiers || {} },
+    armees: armees || {},
   };
 
   return posts;
@@ -90,18 +100,26 @@ async function MarkersCivilisations(world) {
     // Recherche « Aller à… » (pages/map.js) : la civilisation mène à sa capitale, à défaut à l'un de ses tracés
     const civRecherche = { titre: civilisation.title, type: "Civilisation" };
 
+    // Pastilles de la civilisation : ses villes publiques et leurs habitants
+    const villesPubliques = (villes || []).filter((ville) => ville.is_public !== false);
+    const habitantsCiv = villesPubliques.reduce((total, ville) => total + (Number(ville.population) || 0), 0);
+    const civPastilles = [
+      villesPubliques.length > 0 && fichePastille({ valeur: villesPubliques.length, texte: villesPubliques.length > 1 ? "villes" : "ville", icone: "fa-solid fa-city" }),
+      habitantsCiv > 0 && fichePastille({ valeur: habitantsCiv, texte: habitantsCiv > 1 ? "habitants" : "habitant", icone: "fa-solid fa-people-group" }),
+    ];
+
     // Marqueurs (et éventuels polygones) de la civilisation
     civ_carto.forEach((carto) => {
-      popup = `
-          <div class="flex flex-col gap-2">
-            <div class="flex flex-row gap-2">
-              <span>Civilisation:</span>
-              <span>${escapeHtml(civilisation.title)}</span>
-            </div>
-            ${civDescription}
-            ${carto.title ? `<b>${escapeHtml(carto.title)}</b>` : ""}
-            <a href="${civUrl}" class="btn btn-secondary btn-sm" style="color: white;">Voir la civilisation</a>
-          </div>`;
+      popup = fichePopup({
+        couleur: carto.color || civColor || VilleDefaultColor,
+        icone: ficheIcone(civilisation.icon, "fa-solid fa-flag"),
+        surtitre: carto.title ? `Civilisation · ${carto.title}` : "Civilisation",
+        titre: civilisation.title,
+        lien: civUrl,
+        pastilles: civPastilles,
+        contenu: civDescription,
+        actions: [{ texte: "Voir la civilisation", lien: civUrl, principal: true }],
+      });
       tooltip = `<b class="">${escapeHtml(civilisation.title)}${carto.title ? " - " + escapeHtml(carto.title) : ""}</b>`;
 
       if (carto.shape_type === "Marker") {
@@ -141,20 +159,22 @@ async function MarkersCivilisations(world) {
       const villeDescription = subdata.introduction
         ? introductionPopup(subdata.introduction, villeUrl)
         : descriptionPopup(subdata.description, villeUrl);
-      popup = `
-      <div class="flex flex-col gap-2">
-        <div class="flex flex-row gap-2">
-          <span>Civilisation:</span>
-          <span>${escapeHtml(civilisation.title)}</span>
-        </div>
-        <div class="flex flex-row gap-2">
-          <span>Ville:</span>
-          <span>${escapeHtml(subdata.title)}</span>
-        </div>
-        ${villeDescription}${habitantsLine(datas.habitants.villes[subdata.id])}
-        <a href="${villeUrl}" class="btn btn-secondary btn-sm" style="color: white;">Voir la ville</a>
-        <a href="${civUrl}" class="btn btn-secondary btn-sm" style="color: white;">Voir la civilisation</a>
-      </div>`;
+      const villeFiche = (couleur, surtitre) => fichePopup({
+        couleur: couleur,
+        icone: subdata.is_capital == "1" ? "fa-solid fa-crown" : "fa-solid fa-city",
+        surtitre: surtitre,
+        titre: subdata.title,
+        lien: villeUrl,
+        pastilles: villePastilles(subdata, datas.armees[subdata.id]),
+        contenu: villeDescription,
+        pied: ficheCoordonnees(subdata.x, subdata.z) + habitantsLine(datas.habitants.villes[subdata.id]),
+        actions: [
+          { texte: "Voir la ville", lien: villeUrl, principal: true },
+          { texte: "Civilisation", lien: civUrl },
+        ],
+      });
+      const villeSurtitre = `${subdata.is_capital == "1" ? "Capitale" : "Ville"} · ${civilisation.title}`;
+      popup = villeFiche(civColor || VilleDefaultColor, villeSurtitre);
       tooltip = `<b class="">${escapeHtml(civilisation.title)} - ${escapeHtml(subdata.title)}</b>`;
       if (subdata.is_capital == "1") {
         icon = CapitaleIcon;
@@ -183,18 +203,10 @@ async function MarkersCivilisations(world) {
         (carto) => carto.type_id === subdata.id && carto.type === "ville",
       );
       ville_carto.forEach((polygon) => {
-        popup = `
-          <div class="flex flex-col gap-2">
-            <div class="flex flex-row gap-2">
-              <span>Ville:</span>
-              <span>${escapeHtml(subdata.title)}</span>
-            </div>
-            ${villeDescription}
-            ${polygon.title && polygon.title !== subdata.title ? `<b>${escapeHtml(polygon.title)}</b>` : ""}
-${habitantsLine(datas.habitants.villes[subdata.id])}
-            <a href="${villeUrl}" class="btn btn-secondary btn-sm" style="color: white;">Voir la ville</a>
-            <a href="${civUrl}" class="btn btn-secondary btn-sm" style="color: white;">Voir la civilisation</a>
-          </div>`;
+        popup = villeFiche(
+          polygon.color || civColor || VilleDefaultColor,
+          polygon.title && polygon.title !== subdata.title ? `${polygon.title} · ${subdata.title}` : villeSurtitre,
+        );
         tooltip = ``;
         polygons.push({
           type: polygon.shape_type,
@@ -213,20 +225,20 @@ ${habitantsLine(datas.habitants.villes[subdata.id])}
       // Quartiers de la ville : marqueur au centre et frontières
       const quartiers = datas.quartiers.filter((quartier) => quartier.ville_id === subdata.id);
       for (const quartier of quartiers) {
-        const quartierPopup = `
-          <div class="flex flex-col gap-2">
-            <div class="flex flex-row gap-2">
-              <span>Ville:</span>
-              <span>${escapeHtml(subdata.title)}</span>
-            </div>
-            <div class="flex flex-row gap-2">
-              <span>Quartier:</span>
-              <b>${escapeHtml(quartier.title)}</b>
-            </div>
-            ${descriptionPopup(quartier.description, `${UI_BASE_URL}/quartier/${quartier.id}`)}${habitantsLine(datas.habitants.quartiers[quartier.id])}
-            <a href="${UI_BASE_URL}/quartier/${quartier.id}" class="btn btn-secondary btn-sm" style="color: white;">Voir le quartier</a>
-            <a href="${villeUrl}" class="btn btn-secondary btn-sm" style="color: white;">Voir la ville</a>
-          </div>`;
+        const quartierUrl = `${UI_BASE_URL}/quartier/${quartier.id}`;
+        const quartierPopup = fichePopup({
+          couleur: civColor || QuartierDefaultColor,
+          icone: "fa-solid fa-map-location-dot",
+          surtitre: `Quartier · ${subdata.title}`,
+          titre: quartier.title,
+          lien: quartierUrl,
+          contenu: descriptionPopup(quartier.description, quartierUrl),
+          pied: ficheCoordonnees(quartier.x, quartier.z) + habitantsLine(datas.habitants.quartiers[quartier.id]),
+          actions: [
+            { texte: "Voir le quartier", lien: quartierUrl, principal: true },
+            { texte: "Ville", lien: villeUrl },
+          ],
+        });
 
         if (quartier.x != null && quartier.z != null) {
           markers.push({

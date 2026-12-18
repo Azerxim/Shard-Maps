@@ -72,35 +72,30 @@ function formatInfluence(influence) {
 }
 
 function religionsPopup(ville, religions) {
-  const rows = religions.length === 0
-    ? `<span class="italic" style="opacity: 0.7;">Aucune religion</span>`
-    : religions
-    .map((religion) => {
-      const color = ReligionColor(religion);
-      const width = Math.min(100, Math.max(0, religion.influence ?? 0));
-      return `
-        <a href="${UI_BASE_URL}/religion/${religion.id}" class="flex flex-col gap-1" style="color: inherit; text-decoration: none;">
-          <div class="flex flex-row items-center gap-2">
-            <span style="display: inline-block; width: 10px; height: 10px; border-radius: 9999px; background-color: ${color};"></span>
-            <span class="flex-1 font-bold">${escapeHtml(religion.title)}</span>
-            <span>${formatInfluence(religion.influence)}</span>
-          </div>
-          <div style="height: 6px; border-radius: 9999px; background-color: rgba(127, 127, 127, 0.25); overflow: hidden;">
-            <div style="height: 100%; width: ${width}%; background-color: ${color};"></div>
-          </div>
-        </a>`;
-    })
-    .join("");
-
-  return `
-    <div class="flex flex-col gap-2" style="min-width: 200px;">
-      <div class="flex flex-row gap-2">
-        <span>Ville:</span>
-        <b>${escapeHtml(ville.title)}</b>
-      </div>
-      ${rows}
-      <a href="${UI_BASE_URL}/civilisation/${ville.civilisation_id}/ville/${ville.id}" class="btn btn-secondary btn-sm" style="color: white;">Voir la ville</a>
-    </div>`;
+  const dominante = religions[0];
+  const villeUrl = `${UI_BASE_URL}/civilisation/${ville.civilisation_id}/ville/${ville.id}`;
+  const total = religions.reduce((somme, religion) => somme + Math.max(0, religion.influence ?? 0), 0);
+  const barre = religions.length
+    ? `<div class="fiche-barre">${religions.map((religion) =>
+      `<span title="${escapeHtml(religion.title)} : ${formatInfluence(religion.influence)}" style="width: ${(Math.max(0, religion.influence ?? 0) / Math.max(100, total)) * 100}%; background-color: ${ficheCouleur(ReligionColor(religion))};"></span>`).join("")}</div>`
+    : "";
+  const lignes = religions.map((religion) => ficheLigne({
+    point: ReligionColor(religion),
+    texte: religion.title,
+    lien: `${UI_BASE_URL}/religion/${religion.id}`,
+    fin: formatInfluence(religion.influence),
+  }));
+  return fichePopup({
+    couleur: dominante ? ReligionColor(dominante) : SANS_RELIGION_COLOR,
+    icone: dominante ? ficheIcone(dominante.icon, "fa-solid fa-place-of-worship") : "fa-solid fa-place-of-worship",
+    surtitre: `Religions · ${ville.title}`,
+    titre: dominante ? (religions.length > 1 ? `${dominante.title} domine` : dominante.title) : "Sans religion",
+    lien: dominante ? `${UI_BASE_URL}/religion/${dominante.id}` : "",
+    contenu: religions.length
+      ? `${barre}<div class="fiche-liste">${lignes.join("")}</div><p class="fiche-texte" style="font-size: 0.8rem;">D'après les lieux de culte déclarés dans la ville (score RP).</p>`
+      : `<p class="fiche-texte">Aucun lieu de culte n'a encore été déclaré dans cette ville.</p>`,
+    actions: [{ texte: "Voir la ville", lien: villeUrl, principal: true }, dominante && { texte: "Religion", lien: `${UI_BASE_URL}/religion/${dominante.id}` }],
+  });
 }
 
 async function MarkersReligions(world) {

@@ -5,10 +5,9 @@ Le serveur est en Fabric sans greffon : tout se déduit des fichiers de la sauve
 
 Mesures conservées :
 - présence : InhabitedTime, le temps passé par les joueurs dans chaque chunk, en heures ;
-- population : nombre de lits posés dans les chunks dont au moins un bloc est à l'intérieur des frontières de la
-  ville ou du quartier (lits repérés par leur tête, lue dans la palette des sections) ; aucun seuil de présence ;
-- lits fréquentés : la part de ces lits située dans un chunk où des joueurs ont passé du temps (information) ;
 - villageois, entités, joueurs (temps de jeu, dernière position, lit, statistiques).
+
+La population ne se mesure plus ici : c'est le score RP (unités civiles) déclaré sur le site.
 
 Un lieu sans frontières tracées est mesuré dans un rayon autour de son point (mesure approximative).
 
@@ -182,16 +181,6 @@ def dans_lieu(lieu, x, z):
     return any((x - centre_x) ** 2 + (z - centre_z) ** 2 <= rayon ** 2 for centre_x, centre_z, rayon in lieu["cercles"])
 
 
-def chunk_touche(lieu, chunk_x, chunk_z):
-    """Vrai quand au moins un bloc du chunk (son centre) est à l'intérieur du lieu.
-
-    Testé bloc par bloc : réservé aux chunks qui contiennent des lits, peu nombreux.
-    """
-    debut_x, debut_z = chunk_x * BLOCS_PAR_CHUNK, chunk_z * BLOCS_PAR_CHUNK
-    return any(dans_lieu(lieu, debut_x + x + 0.5, debut_z + z + 0.5)
-               for x in range(BLOCS_PAR_CHUNK) for z in range(BLOCS_PAR_CHUNK))
-
-
 def superficie(lieu):
     """Surface du lieu en blocs² : polygones (formule du lacet) et cercles, sans retirer les recouvrements."""
     total = 0.0
@@ -217,12 +206,8 @@ def cadre(lieu):
 # Mesures
 
 def mesurer_lieu(lieu, chunks):
-    """Population et activité d'un lieu, d'après les chunks qu'il touche.
-
-    - présence, chunks et villageois : chunks dont le centre est dans le lieu ;
-    - lits : tous ceux d'un chunk dont au moins un bloc est dans le lieu (chunk touché par la frontière).
-    """
-    mesures = {"chunks": 0, "chunks_actifs": 0, "ticks": 0, "lits": 0, "lits_actifs": 0, "villageois": 0}
+    """Activité d'un lieu : présence, chunks et villageois des chunks dont le centre est dans le lieu."""
+    mesures = {"chunks": 0, "chunks_actifs": 0, "ticks": 0, "villageois": 0}
     limites = cadre(lieu)
     if not limites:
         return mesures  # lieu sans frontières ni point : mesures vides
@@ -232,12 +217,7 @@ def mesurer_lieu(lieu, chunks):
             case = chunks.get((chunk_x, chunk_z))
             if not case:
                 continue
-            centre_dedans = dans_lieu(lieu, chunk_x * BLOCS_PAR_CHUNK + 8, chunk_z * BLOCS_PAR_CHUNK + 8)
-            lits = len(case["lits"]) if case["lits"] and (centre_dedans or chunk_touche(lieu, chunk_x, chunk_z)) else 0
-            mesures["lits"] += lits
-            if case["ticks"]:
-                mesures["lits_actifs"] += lits
-            if not centre_dedans:
+            if not dans_lieu(lieu, chunk_x * BLOCS_PAR_CHUNK + 8, chunk_z * BLOCS_PAR_CHUNK + 8):
                 continue
             mesures["chunks"] += 1
             mesures["ticks"] += case["ticks"]
@@ -253,13 +233,10 @@ def tuiles(chunks, taille):
     resultat = {}
     for (chunk_x, chunk_z), case in chunks.items():
         cle = (math.floor(chunk_x / chunks_par_tuile) * taille, math.floor(chunk_z / chunks_par_tuile) * taille)
-        tuile = resultat.setdefault(cle, {"ticks": 0, "lits": 0, "lits_actifs": 0, "villageois": 0, "chunks": 0})
+        tuile = resultat.setdefault(cle, {"ticks": 0, "villageois": 0, "chunks": 0})
         tuile["ticks"] += case["ticks"]
-        tuile["lits"] += len(case["lits"])
         tuile["villageois"] += case["villageois"]
         tuile["chunks"] += 1
-        if case["ticks"]:
-            tuile["lits_actifs"] += len(case["lits"])
     return resultat
 
 
@@ -338,8 +315,7 @@ def compter_joueurs(lieu, joueurs):
 # Relevé complet
 
 # Mesures cumulables d'une ville vers sa civilisation
-CHAMPS_CUMULES = ("population", "chunks", "chunks_actifs", "heures_presence", "lits", "lits_actifs",
-                  "villageois", "joueurs_presents", "joueurs_residents", "joueurs_residents_actifs", "superficie")
+CHAMPS_CUMULES = ("chunks", "chunks_actifs", "heures_presence", "villageois", "joueurs_presents", "joueurs_residents", "joueurs_residents_actifs", "superficie")
 
 
 def collecter(racine, sources, site=None, reglage=None, racine_serveur=None):
@@ -377,8 +353,6 @@ def collecter(racine, sources, site=None, reglage=None, racine_serveur=None):
             "chunks": totaux["chunks"],
             "chunks_actifs": sum(1 for case in chunks.values() if case["ticks"]),
             "heures_presence": round(totaux["ticks"] / TICKS_PAR_HEURE, 2),
-            "lits": totaux["lits"],
-            "lits_actifs": sum(len(case["lits"]) for case in chunks.values() if case["ticks"]),
             "villageois": totaux["villageois"],
             "entites": totaux["entites"],
             "regions": totaux["regions"],
@@ -389,7 +363,7 @@ def collecter(racine, sources, site=None, reglage=None, racine_serveur=None):
             log("WARN", f"{source or 'overworld'} : {totaux['illisibles']} chunk(s) illisible(s), ignoré(s)")
         log("STATS", f"{source or 'overworld'} : {totaux['chunks']} chunks, "
                      f"{totaux['ticks'] / TICKS_PAR_HEURE:.0f} h de présence, "
-                     f"{totaux['lits']} lits, {totaux['villageois']} villageois")
+                     f"{totaux['villageois']} villageois")
 
     if not os.path.isdir(mcworld.dossier_joueurs(racine, "playerdata")):
         log("WARN", "playerdata absent : aucun joueur relevé")
@@ -415,13 +389,9 @@ def collecter(racine, sources, site=None, reglage=None, racine_serveur=None):
             "rayon": lieu["rayon"],
             "x": lieu.get("x"),
             "z": lieu.get("z"),
-            # Population mesurée : tous les lits posés dans le lieu
-            "population": mesures["lits"],
             "chunks": mesures["chunks"],
             "chunks_actifs": mesures["chunks_actifs"],
             "heures_presence": round(mesures["ticks"] / TICKS_PAR_HEURE, 2),
-            "lits": mesures["lits"],
-            "lits_actifs": mesures["lits_actifs"],
             "villageois": mesures["villageois"],
             "joueurs_presents": presents,
             "joueurs_residents": residents,
@@ -455,8 +425,6 @@ def collecter(racine, sources, site=None, reglage=None, racine_serveur=None):
                 "taille": reglage["taille_tuile"],
                 "heures_presence": round(tuile["ticks"] / TICKS_PAR_HEURE, 2),
                 "chunks": tuile["chunks"],
-                "lits": tuile["lits"],
-                "lits_actifs": tuile["lits_actifs"],
                 "villageois": tuile["villageois"],
             })
     zones.sort(key=lambda zone: zone["heures_presence"], reverse=True)
@@ -527,15 +495,15 @@ def resume(releve):
     lignes = [f"{releve['world_name']} ({releve['world_version']}) lu en {releve['duration_seconds']} s"]
     for dimension in releve["dimensions"]:
         lignes.append(f"  {dimension['title']} : {dimension['chunks']} chunks, "
-                      f"{dimension['heures_presence']:.0f} h de présence, {dimension['lits']} lits "
-                      f"({dimension['lits_actifs']} dans des chunks visités), {dimension['villageois']} villageois")
+                      f"{dimension['heures_presence']:.0f} h de présence, "
+                      f"{dimension['villageois']} villageois")
     actifs = [joueur for joueur in releve["joueurs"] if joueur.get("is_actif")]
     lignes.append(f"  {len(releve['joueurs'])} joueurs, dont {len(actifs)} actifs")
-    for lieu in sorted(releve["lieux"], key=lambda lieu: lieu["population"] or 0, reverse=True)[:5]:
-        lignes.append(f"  {lieu['entity_type']} {lieu['title']} : population {lieu['population']}, "
+    for lieu in sorted(releve["lieux"], key=lambda lieu: lieu["heures_presence"] or 0, reverse=True)[:5]:
+        lignes.append(f"  {lieu['entity_type']} {lieu['title']} : "
                       f"{lieu['heures_presence']:.0f} h, {lieu['joueurs_residents']} résidents")
     for zone in releve["zones"][:5]:
-        lignes.append(f"  zone {zone['x']},{zone['z']} : {zone['heures_presence']:.0f} h, {zone['lits']} lits"
+        lignes.append(f"  zone {zone['x']},{zone['z']} : {zone['heures_presence']:.0f} h, {zone['villageois']} villageois"
                       + (f" (près de {zone['lieu_title']}, {zone['lieu_distance']} blocs)" if zone.get("lieu_title") else ""))
     return "\n".join(lignes)
 
