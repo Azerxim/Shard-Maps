@@ -218,6 +218,65 @@ span.menu-date {
     color: var(--color-primary-content, #1f1400);
 }
 
+/* Coordonnées (pages/map.js, CoordControl) : panneau des outils, chiffres à chasse fixe pour ne pas trembler */
+.leaflet-container .carte-coords {
+    padding: 0;
+    font-size: 0.875rem;
+    line-height: 1;
+    /* Même hauteur que les boutons de la carte (btn, 2,5 rem) et la même marge que ceux du bas à droite */
+    margin: 0 0 0.5rem 0.5rem;
+}
+
+.carte-coords-bouton {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 2.5rem;
+    padding: 0 1rem;
+    color: inherit;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+}
+
+.carte-coords-icone {
+    opacity: 0.6;
+    width: 1em;
+    text-align: center;
+}
+
+.carte-coords-axe {
+    font-weight: 700;
+    opacity: 0.6;
+}
+
+.carte-coords-valeur {
+    display: inline-block;
+    min-width: 5.5ch;
+    text-align: right;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.carte-coords-surface {
+    padding-left: 0.35rem;
+    border-left: 1px solid color-mix(in oklab, currentColor 25%, transparent);
+    opacity: 0.7;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.carte-coords-copie {
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.carte-coords-bouton:hover .carte-coords-copie,
+.carte-coords-bouton:focus-visible .carte-coords-copie,
+.carte-coords-copie.fa-check {
+    opacity: 0.7;
+}
+
 /* Pendant une mesure, les clics passent à travers les marqueurs et les zones pour poser les points */
 .mesure-active,
 .mesure-active .leaflet-interactive {
